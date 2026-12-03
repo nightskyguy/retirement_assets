@@ -945,7 +945,7 @@ Those *Moldy Brackets* have added to another problem: there is a ["Tax Torpedo"]
 
 #### Where Did the 22% Bracket Go?
 
-A married couple who are both 65 or older can look at the Income Tax Planner's marginal-rate line and see the rate jump from 12% straight to about 24.6%, with no 22% step in between. The 22% bracket is there, but in 2026 it is only **$1,700 wide**.
+A married couple who are both 65 or older can look at the [Income Tax Planner's marginal-rate line](https://tools.netcitizen.us/standalone/IncomeTaxPlanner.html?st=MFJ&s=FL&a1=65&a2=65&yr=2026&ot=160000&vl=10000&vh=280000) and see the rate jump from 12% straight to about 24.6%, with no 22% step in between. The 22% bracket is there, but in 2026 it is only **$1,700 wide**.
 
 Two thresholds land almost on top of each other. Couple, both 65 or older, no Social Security income, 2026:
 

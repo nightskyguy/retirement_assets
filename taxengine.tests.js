@@ -2186,6 +2186,33 @@ test('taxcalc_core: the first row of a sweep has a real marginal rate, measured 
 	}
 });
 
+test('taxcalc_core: `show` names Tax Rates lines in the chart\'s order, once each, and reports a name that is not a line', () => {
+	const C = _core(); if (!C) return;
+	assertEqual(C.RATE_LINES, ['fedeff', 'steff', 'toteff', 'fedmarg', 'stmarg', 'cg', 'allin'], 'the names, in the chart\'s order');
+	assertEqual(C.parseShow('fedmarg,toteff'), { lines: ['toteff', 'fedmarg'], unknown: [] }, 'the lines come back in the chart\'s order, not the link\'s');
+	assertEqual(C.parseShow(' FedMarg , TOTEFF,fedmarg ').lines, ['toteff', 'fedmarg'], 'case and spaces do not matter, and a repeat counts once');
+	assertEqual(C.parseShow('toteff,margin,margin,x'), { lines: ['toteff'], unknown: ['margin', 'x'] }, 'a name that is not a line is reported once, and the rest still count');
+	assertEqual(C.parseShow('').lines, [], 'text that names nothing names no line, which the page reads as every line');
+	assertEqual(C.parseShow(null).lines, [], 'and so does no text at all');
+});
+
+test('taxcalc_core: the `show` value for the lines on screen leaves out the default, and reads back as the same lines', () => {
+	const C = _core(); if (!C) return;
+	assertEqual(C.showText(C.RATE_LINES), '', 'every line drawn is what a link leaves out');
+	assertEqual(C.showText([]), '', 'no line drawn cannot be written, so it is left out too');
+	assertEqual(C.showText(['fedmarg', 'toteff']), 'toteff,fedmarg', 'a subset is written in the chart\'s order');
+	for (const lines of [['fedmarg'], ['toteff', 'fedmarg'], ['fedeff', 'steff', 'toteff', 'fedmarg', 'stmarg', 'cg'], ['allin', 'cg']]) {
+		assertEqual(C.parseShow(C.showText(lines)).lines, C.RATE_LINES.filter(n => lines.includes(n)), 'the value for ' + lines.join(',') + ' reads back as those lines');
+	}
+});
+
+test('taxcalc_core: a link with `show` still calculates the same result: the command line ignores it', () => {
+	const C = _core(); if (!C) return;
+	const base = 'st=MFJ&s=FL&yr=2026&a1=65&a2=65&ot=160000&return=fedMarginal,totalTax';
+	assertEqual(C.run(_link(base + '&show=fedmarg,toteff')).csv, C.run(_link(base)).csv, '`show` changes only what the page draws');
+	assertEqual(C.run(_link(base + '&show=nonsense')).ok, true, 'and the command line does not report a name it never reads');
+});
+
 test('taxcalc_core: a Roth conversion (rc) is ordinary income, the room fills to the edge, and the marker names are blank columns', () => {
 	const C = _core(); if (!C) return;
 	const base = _row('st=MFJ&s=TX&yr=2026&a1=67&a2=67&wg=60000&ri=40000&ss=40000&return=ordinary,bracketRoom,irmaaRoom,conversionTax');

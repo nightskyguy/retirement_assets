@@ -965,13 +965,13 @@ The phase-out also makes a hump where the 22% bracket ends. For the last $2,800 
 
 See it for yourself:
 
-- [Full view](https://tools.netcitizen.us/standalone/IncomeTaxPlanner.html?st=MFJ&s=FL&a1=65&a2=65&yr=2026&ot=160000&vl=10000&vh=280000) - the purple marginal line climbs from 12% to 24.6% with no flat 22% step. On this wide a view the chart samples every $5,000, which is wider than the $1,700 band.
-- [Zoomed to $130,000-$170,000 with Explain on](https://tools.netcitizen.us/standalone/IncomeTaxPlanner.html?st=MFJ&s=FL&a1=65&a2=65&yr=2026&ot=149000&vl=130000&vh=170000&ex=1) - the chart now samples every $500, so the short 22% step appears. Explain labels "Fed bracket 22%" and shades where the senior-deduction phase-out begins at $150,000.
-- [Same income, both age 60](https://tools.netcitizen.us/standalone/IncomeTaxPlanner.html?st=MFJ&s=FL&a1=60&a2=60&yr=2026&ot=160000&vl=10000&vh=280000) - no senior deduction, so 22% is a clean band across the middle of the chart.
-- [Both age 65, tax year 2029](https://tools.netcitizen.us/standalone/IncomeTaxPlanner.html?st=MFJ&s=FL&a1=65&a2=65&yr=2029&ot=160000&vl=10000&vh=280000) - the OBBBA senior deduction has expired, and the 22% band is back.
-- [The hump, $210,000-$260,000](https://tools.netcitizen.us/standalone/IncomeTaxPlanner.html?st=MFJ&s=FL&a1=65&a2=65&yr=2026&ot=248000&vl=210000&vh=260000&ex=1) - the marginal rate climbs from 24.64% to 26.88%, then falls to 24% at $250,000.
+- [Full view](https://tools.netcitizen.us/standalone/IncomeTaxPlanner.html?st=MFJ&s=FL&a1=65&a2=65&yr=2026&ot=160000&vl=10000&vh=280000&show=toteff,fedmarg) - the purple marginal line climbs from 12% to 24.6% with no flat 22% step. On this wide a view the chart samples every $5,000, which is wider than the $1,700 band.
+- [Zoomed to $130,000-$170,000 with Explain on](https://tools.netcitizen.us/standalone/IncomeTaxPlanner.html?st=MFJ&s=FL&a1=65&a2=65&yr=2026&ot=149000&vl=130000&vh=170000&ex=1&show=toteff,fedmarg) - the chart now samples every $500, so the short 22% step appears. Explain labels "Fed bracket 22%" and shades where the senior-deduction phase-out begins at $150,000.
+- [Same income, both age 60](https://tools.netcitizen.us/standalone/IncomeTaxPlanner.html?st=MFJ&s=FL&a1=60&a2=60&yr=2026&ot=160000&vl=10000&vh=280000&show=toteff,fedmarg) - no senior deduction, so 22% is a clean band across the middle of the chart.
+- [Both age 65, tax year 2029](https://tools.netcitizen.us/standalone/IncomeTaxPlanner.html?st=MFJ&s=FL&a1=65&a2=65&yr=2029&ot=160000&vl=10000&vh=280000&show=toteff,fedmarg) - the OBBBA senior deduction has expired, and the 22% band is back.
+- [The hump, $210,000-$260,000](https://tools.netcitizen.us/standalone/IncomeTaxPlanner.html?st=MFJ&s=FL&a1=65&a2=65&yr=2026&ot=248000&vl=210000&vh=260000&ex=1&show=toteff,fedmarg) - the marginal rate climbs from 24.64% to 26.88%, then falls to 24% at $250,000.
 
-Tip: click an entry in the chart legend to hide that line. Hiding everything except Total Effective and Federal Marginal makes the steps easier to read. The legend choice is not saved in a link, so a link cannot set it for you.
+Each link above draws only the Total Effective and Federal Marginal lines, which makes the steps easier to read. Click an entry in the chart legend to bring any other line back.
 
 #### No "Long Term Capital Gains" in most states
 

@@ -607,8 +607,31 @@
     };
   }
 
+  // ─── THE TAX RATES LINES ───────────────────────────────────────────────────
+  // The `show` link key names the lines the Tax Rates chart draws, and the chart draws no others. The
+  // names are fixed here, in the chart's order, so the page, the guide and the tests agree on them.
+  // Only the page reads `show`: it draws the chart, and the command line has none.
+  const RATE_LINES = ['fedeff', 'steff', 'toteff', 'fedmarg', 'stmarg', 'cg', 'allin'];
+
+  // `show` text -> { lines, unknown }: the lines it names, once each in the chart's order, and every
+  // name that is not a line. Case and spaces do not matter. Text that names nothing gives lines: [],
+  // which the page reads as "draw them all".
+  function parseShow(text) {
+    const named = String(text ?? '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+    return { lines: RATE_LINES.filter(n => named.includes(n)),
+             unknown: [...new Set(named.filter(n => !RATE_LINES.includes(n)))] };
+  }
+
+  // The `show` value for the lines on screen, in the chart's order. '' when every line is drawn, which
+  // is what a link leaves out, and when none is, which the link cannot say.
+  function showText(lines) {
+    const on = RATE_LINES.filter(n => lines.includes(n));
+    return on.length === RATE_LINES.length ? '' : on.join(',');
+  }
+
   const api = { BASE_YEAR, IRMAA_AHEAD, DETAIL_FIELDS, RESULT_DEFAULT, RESULT_RATES, RESULT_FIELDS, ALL_NAMES,
-                detailValue, wholeDollars, newConfig, configFromParams, returnSpec, create, applyPin, run, planSummary };
+                RATE_LINES, detailValue, wholeDollars, newConfig, configFromParams, returnSpec, parseShow, showText,
+                create, applyPin, run, planSummary };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.TaxCalc = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

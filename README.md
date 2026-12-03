@@ -957,13 +957,21 @@ Two thresholds land almost on top of each other. Couple, both 65 or older, no So
 | $247,200 to $250,000 | 26.88% | the 24% bracket plus the phase-out |
 | over $250,000 | 24% | the senior deduction is gone |
 
-The senior deduction starts to shrink at $150,000. Each of you loses 6 cents of your $6,000 deduction per extra dollar (IRS Schedule 1-A works it per person), so the couple loses 12 cents, and every extra $1 of income adds $1.12 of taxable income. 22% x 1.12 = 24.64%. For nearly $100,000 of income, the next dollar is taxed at more than the 22% bracket rate. The plain 22% shows up only for the first $1,700. A Roth conversion or IRA withdrawal in that range costs about 24.6 cents per dollar, before any state tax or Social Security torpedo. The senior deduction applies to tax years 2025 through 2028; from 2029 the 22% bracket is a full-width band again.
+The senior deduction starts to shrink at $150,000. Each of you loses 6 cents of your $6,000 deduction per extra dollar (IRS Schedule 1-A works it per person), so the couple loses 12 cents, and every extra $1 of income adds $1.12 of taxable income. 22% x 1.12 = 24.64%. For nearly $100,000 of income, the next dollar is taxed at more than the 22% bracket rate. The plain 22% shows up only for the first $1,700. A Roth conversion or IRA withdrawal in that range costs about 24.6 cents per dollar, before any state tax or Social Security torpedo.
+
+**It is temporary.** The extra senior deduction comes from the One Big Beautiful Bill Act (OBBBA, P.L. 119-21) and applies to tax years 2025 through 2028 only. From 2029 it is gone and the 22% bracket is a full-width band again: at the tool's default 2.5% inflation it runs from about $146,800 to about $265,900, and the next dollar at $160,000 is taxed at a plain 22%.
+
+The phase-out also makes a hump where the 22% bracket ends. For the last $2,800 of the phase-out the rate climbs from 24.64% to 26.88% (the 24% bracket plus the phase-out), then drops to a plain 24% once the deduction is gone at $250,000. The top of the phase-out is the most expensive stretch.
 
 See it for yourself:
 
 - [Full view](https://tools.netcitizen.us/standalone/IncomeTaxPlanner.html?st=MFJ&s=FL&a1=65&a2=65&yr=2026&ot=160000&vl=10000&vh=280000) - the purple marginal line climbs from 12% to 24.6% with no flat 22% step. On this wide a view the chart samples every $5,000, which is wider than the $1,700 band.
 - [Zoomed to $130,000-$170,000 with Explain on](https://tools.netcitizen.us/standalone/IncomeTaxPlanner.html?st=MFJ&s=FL&a1=65&a2=65&yr=2026&ot=149000&vl=130000&vh=170000&ex=1) - the chart now samples every $500, so the short 22% step appears. Explain labels "Fed bracket 22%" and shades where the senior-deduction phase-out begins at $150,000.
 - [Same income, both age 60](https://tools.netcitizen.us/standalone/IncomeTaxPlanner.html?st=MFJ&s=FL&a1=60&a2=60&yr=2026&ot=160000&vl=10000&vh=280000) - no senior deduction, so 22% is a clean band across the middle of the chart.
+- [Both age 65, tax year 2029](https://tools.netcitizen.us/standalone/IncomeTaxPlanner.html?st=MFJ&s=FL&a1=65&a2=65&yr=2029&ot=160000&vl=10000&vh=280000) - the OBBBA senior deduction has expired, and the 22% band is back.
+- [The hump, $210,000-$260,000](https://tools.netcitizen.us/standalone/IncomeTaxPlanner.html?st=MFJ&s=FL&a1=65&a2=65&yr=2026&ot=248000&vl=210000&vh=260000&ex=1) - the marginal rate climbs from 24.64% to 26.88%, then falls to 24% at $250,000.
+
+Tip: click an entry in the chart legend to hide that line. Hiding everything except Total Effective and Federal Marginal makes the steps easier to read. The legend choice is not saved in a link, so a link cannot set it for you.
 
 #### No "Long Term Capital Gains" in most states
 

@@ -2170,6 +2170,22 @@ test('taxcalc_core: the default result line keeps its field order, and `all` is 
 	assertEqual(C.run(_link('s=ZZ')).csv, 'ERROR: unknown state ZZ', 'a bad link is one ERROR line');
 });
 
+test('taxcalc_core: the first row of a sweep has a real marginal rate, measured like every other row', () => {
+	const C = _core(); if (!C) return;
+	const { cfg } = C.configFromParams(_link('st=MFJ&s=FL&a1=65&a2=65&yr=2026'));
+	const calc = C.create(cfg); calc.deriveIncome();
+	const step = 500, tax = o => calc.calcAt(o).fedTax;
+	// A View that starts inside the 22% band, and one that starts on the hump where the 24% bracket
+	// meets the end of the senior-deduction phase-out.
+	for (const [min, rate] of [[149000, 0.22], [248000, 0.2688]]) {
+		const rows = calc.sweepRows(min, step, 4);
+		assertEqual(rows.length, 4, 'one row per column');
+		assertEqual(Math.round(rows[0].fedMarg * 1e4) / 1e4, rate, 'the row at $' + min + ' shows its own rate, not 0%');
+		rows.forEach((r, i) => assertEqual(r.fedMarg, (tax(min + i * step) - tax(min + (i - 1) * step)) / step,
+			'row ' + i + ' is the tax at its income less the tax one step below'));
+	}
+});
+
 test('taxcalc_core: a Roth conversion (rc) is ordinary income, the room fills to the edge, and the marker names are blank columns', () => {
 	const C = _core(); if (!C) return;
 	const base = _row('st=MFJ&s=TX&yr=2026&a1=67&a2=67&wg=60000&ri=40000&ss=40000&return=ordinary,bracketRoom,irmaaRoom,conversionTax');

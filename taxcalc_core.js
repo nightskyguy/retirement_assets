@@ -267,12 +267,13 @@
     // Everything that came in at a point: Fed income, tax-exempt interest, and the untaxed money.
     const grossOf = d => d.ordInc + cfg.ssIncome + d.cgGain + cfg.muni + cfg.untaxed;
 
-    // Derived fields shared by the sweep and by the exact row. prevFedTax === null means "no left
-    // neighbor", so no marginal rate; h is the difference width.
+    // Derived fields shared by the sweep and by the exact row. The federal marginal rate is the change
+    // in ordinary tax over the `h` dollars below the row, so every row needs the tax at its income
+    // minus h, the first row of a sweep included (see sweepRows).
     function deriveRow(p, prevFedTax, h) {
       const denom    = Math.max(p.ordInc + cfg.ssIncome + p.cgGain, 1);
       const totalTax = p.fedTax + p.fedCGTax + p.niit + p.IRMAA + p.stTaxOrd + p.stTaxCG;
-      const fedMarg = prevFedTax === null ? 0 : (p.fedTax - prevFedTax) / h;
+      const fedMarg = (p.fedTax - prevFedTax) / h;
       // The solid effective rates are INCOME taxes. This year's IRMAA is a flat charge set by income
       // two years ago, so over a small income it is an enormous "rate"; `allIn` carries it, and is
       // shown (allInShown) only where it stays within the sum of the two marginal rates.
@@ -284,6 +285,16 @@
         totEff:  (totalTax - p.IRMAA) / denom,
         allInShown: p.IRMAA > 0 && allIn <= Math.max(0, fedMarg) + Math.max(0, p.stMarg) ? allIn : null
       };
+    }
+
+    // The rows a chart draws: `n` columns of ordinary income, min, min + step, and so on. Each row's
+    // marginal rate is measured against the tax one step BELOW it, so the point one step left of `min`
+    // is priced too and the first row gets a real rate. Without it that row has no marginal rate and
+    // plots at 0%, whatever bracket the View starts in.
+    function sweepRows(min, step, n) {
+      const pts = [];
+      for (let i = -1; i < n; i++) pts.push(calcAt(min + i * step));
+      return pts.slice(1).map((p, i) => deriveRow(p, pts[i].fedTax, step));
     }
 
     // The paying IRMAA tiers in the dollars of the year `ahead` of the selected one.
@@ -472,7 +483,7 @@
       return { fields: spec.names, values, csv };
     }
 
-    return { cfg, indexFactors, deriveIncome, calcAt, grossOf, deriveRow, irmaaTiers, irmaaAt,
+    return { cfg, indexFactors, deriveIncome, calcAt, grossOf, deriveRow, sweepRows, irmaaTiers, irmaaAt,
              resultFor, buildResult, bracketRoom, irmaaRoom, conversionTax, conversionCost, nextConversionStep,
              withdrawalForTax };
   }

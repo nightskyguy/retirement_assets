@@ -81,6 +81,7 @@ A California resident built these with [Google gemini](https://gemini.google.com
     - [The Tax Torpedo](#the-tax-torpedo)
       - [State Tax Rates on Social Security Income by Federal Bracket Level (2026)](#state-tax-rates-on-social-security-income-by-federal-bracket-level-2026)
       - [Combined Tax Torpedo Examples](#combined-tax-torpedo-examples-during-85-ss-phase-out)
+    - [Where Did the 22% Bracket Go?](#where-did-the-22-bracket-go)
     - [No "Long Term Capital Gains" in most states](#no-long-term-capital-gains-in-most-states)
     - [Roth Conversion Gotchas](#roth-conversion-gotchas)
     - [How Reliable Is the Break-Even Tax Rate?](#how-reliable-is-the-break-even-tax-rate)
@@ -162,7 +163,7 @@ Visualize how inflation and taxation combine to erode nominal investment returns
 **[IncomeTaxPlanner.html](standalone/IncomeTaxPlanner.html) - Federal + State Tax Sweep with IRMAA & Capital Gains**
 Sweeps ordinary income from $0 to $1.1M in $10k steps and plots your true all-in effective tax rate - federal, state, and IRMAA combined - with a marginal rate curve that makes the Social Security torpedo, IRMAA tier crossings, and NIIT threshold immediately visible. Configure filing status, state (38 choices: 29 taxing jurisdictions including DC, plus the 9 states with no income tax - the list is generated from the shared tax engine, so it grows whenever a state is added there), taxpayer ages, fixed Social Security income, capital gains proceeds and basis, a target year 2026–2035 with configurable CPI, and OBBBA provisions (senior deduction, elevated SALT cap). Two linked charts update instantly on any control change, and hovering over either chart activates the corresponding tooltip on the other at the same income level. Every setting can also be written into the page address, so a spreadsheet can build a clickable link, and a link can ask for one result as a line of comma-separated numbers; see the [URL guide](https://tools.netcitizen.us/UsageGuide.html).
 
-Uses 2026 IRS Rev. Proc. 2025-32 federal brackets inflated forward by your chosen CPI rate; IRMAA premiums grow at that rate plus a configurable Medicare-specific increment. Designed to answer four questions: *How sensitive is my tax burden to a $10k income change? Where are my sweet spots and danger zones (SS torpedo, IRMAA cliffs, NIIT)? What is my real all-in effective rate? What withholding should I target?* The Share button encodes all settings into a compact URL that works from a local file or a web server - save it as a bookmark or paste it into a discussion to let someone else replicate your exact scenario.
+Uses 2026 IRS Rev. Proc. 2025-32 federal brackets inflated forward by your chosen CPI rate; IRMAA premiums grow at that rate plus a configurable Medicare-specific increment. Designed to answer four questions: *How sensitive is my tax burden to a $10k income change? Where are my sweet spots and danger zones (SS torpedo, IRMAA cliffs, NIIT)? What is my real all-in effective rate? What withholding should I target?* The Share button encodes all settings into a compact URL that works from a local file or a web server - save it as a bookmark or paste it into a discussion to let someone else replicate your exact scenario. For a worked example of what the marginal line can reveal, see [Where Did the 22% Bracket Go?](#where-did-the-22-bracket-go).
 
 **Save/Load** keeps named plans in your browser. Each shows its gross income, AGI and total tax, and its notes start with the plan's federal bracket, IRMAA tiers and state bracket. Loading a plan puts every entry back and says whether its total tax still matches what was saved, so a release that changes a year's tax figures is told apart from a change to your entries. Export and Import move a plan to a `.json` file and back, to another browser or device. Saved plans stay in this browser on this device; an exported file holds your income figures.
 
@@ -941,6 +942,28 @@ Those *Moldy Brackets* have added to another problem: there is a ["Tax Torpedo"]
 - + New Mexico (5.9%): **46.6% combined**
 - + Montana (5.65%): **46.4% combined**
 - + Colorado/Utah (~4.5%): **~45.2% combined**
+
+#### Where Did the 22% Bracket Go?
+
+A married couple who are both 65 or older can look at the Income Tax Planner's marginal-rate line and see the rate jump from 12% straight to about 24.6%, with no 22% step in between. The 22% bracket is there, but in 2026 it is only **$1,700 wide**.
+
+Two thresholds land almost on top of each other. Couple, both 65 or older, no Social Security income, 2026:
+
+| Ordinary income | Federal marginal rate | Why |
+|---|---|---|
+| up to $148,300 | 12% | the 12% bracket ends at $100,800 of taxable income, which is $148,300 of income after $47,500 of deductions ($32,200 standard, $3,300 for age 65, $12,000 senior deduction) |
+| $148,300 to $150,000 | 22% | the 22% bracket, alone for **$1,700** |
+| $150,000 to $247,200 | **24.64%** | the 22% bracket plus the senior-deduction phase-out |
+| $247,200 to $250,000 | 26.88% | the 24% bracket plus the phase-out |
+| over $250,000 | 24% | the senior deduction is gone |
+
+The senior deduction starts to shrink at $150,000. Each of you loses 6 cents of your $6,000 deduction per extra dollar (IRS Schedule 1-A works it per person), so the couple loses 12 cents, and every extra $1 of income adds $1.12 of taxable income. 22% x 1.12 = 24.64%. For nearly $100,000 of income, the next dollar is taxed at more than the 22% bracket rate. The plain 22% shows up only for the first $1,700. A Roth conversion or IRA withdrawal in that range costs about 24.6 cents per dollar, before any state tax or Social Security torpedo. The senior deduction applies to tax years 2025 through 2028; from 2029 the 22% bracket is a full-width band again.
+
+See it for yourself:
+
+- [Full view](https://tools.netcitizen.us/standalone/IncomeTaxPlanner.html?st=MFJ&s=FL&a1=65&a2=65&yr=2026&ot=160000&vl=10000&vh=280000) - the purple marginal line climbs from 12% to 24.6% with no flat 22% step. On this wide a view the chart samples every $5,000, which is wider than the $1,700 band.
+- [Zoomed to $130,000-$170,000 with Explain on](https://tools.netcitizen.us/standalone/IncomeTaxPlanner.html?st=MFJ&s=FL&a1=65&a2=65&yr=2026&ot=149000&vl=130000&vh=170000&ex=1) - the chart now samples every $500, so the short 22% step appears. Explain labels "Fed bracket 22%" and shades where the senior-deduction phase-out begins at $150,000.
+- [Same income, both age 60](https://tools.netcitizen.us/standalone/IncomeTaxPlanner.html?st=MFJ&s=FL&a1=60&a2=60&yr=2026&ot=160000&vl=10000&vh=280000) - no senior deduction, so 22% is a clean band across the middle of the chart.
 
 #### No "Long Term Capital Gains" in most states
 

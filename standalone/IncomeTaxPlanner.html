@@ -25,7 +25,7 @@
 <!-- The Send feedback dialog. NOT deferred: it records page errors from here on, so it has to load
      before the scripts below. It builds nothing until FeedbackWidget.open(). -->
 <script src="../feedback.js?v=11195c"></script>
-<title>Income Tax Planner · 2026+ · v2.16</title>
+<title>Income Tax Planner · 2026+ · v2.17</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <script>
   // Global Chart.js tooltip defaults, set once so the chart config only says what differs.
@@ -314,12 +314,12 @@
 <script src="../savedplans.js?v=111efb"></script>
 <script src="../taxengine.js?v=111efa"></script>
 <script src="../medicare_costs.js?v=111917"></script>
-<script src="../taxcalc_core.js?v=111efb"></script>
-<script src="../taxengine.tests.js?v=111efb"></script>
+<script src="../taxcalc_core.js?v=111fa7"></script>
+<script src="../taxengine.tests.js?v=111fa7"></script>
 </head>
 <body>
 <header>
-  <h1>Income Tax Planner<span class="ver">v2.16</span></h1>
+  <h1>Income Tax Planner<span class="ver">v2.17</span></h1>
   <p>Federal + State · Capital Gains · IRMAA · SS torpedo · <span id="hdr-years">2026–2035</span> with inflation</p>
   <div class="hdr-actions">
     <strong id="testsFailed" title="Unit tests status">🟢</strong>
@@ -574,7 +574,7 @@ const TIER_CFG = [
 // command give the same line. This page owns `cfg` and the controls that fill it.
 const cfg = TaxCalc.newConfig();
 const calc = TaxCalc.create(cfg);
-const { indexFactors, deriveIncome, calcAt, grossOf, deriveRow, irmaaTiers, irmaaAt, resultFor,
+const { indexFactors, deriveIncome, calcAt, grossOf, deriveRow, sweepRows, irmaaTiers, irmaaAt, resultFor,
         bracketRoom, irmaaRoom, conversionTax, conversionCost, nextConversionStep, withdrawalForTax } = calc;
 
 // IRMAA is charged from the MAGI of two years back, so the tax year's own MAGI decides the premium
@@ -825,11 +825,8 @@ function pinnedRow() {
 }
 
 function sweep() {
-  const n = getN();
-  const pts = [];
-  for (let i=0; i<n; i++) pts.push(calcAt(zoomMin + i*zoomStep));
   // Numerical marginal rate: federal ordinary tax only (CG rate shown separately)
-  sweepData = pts.map((p,i) => deriveRow(p, i === 0 ? null : pts[i-1].fedTax, zoomStep));
+  sweepData = sweepRows(zoomMin, zoomStep, getN());
   return sweepData;
 }
 
@@ -1000,6 +997,19 @@ let viewMode  = 'rates'; // 'rates' | 'dollars'
 // outranks the `hidden` option, so the view cannot be applied through `hidden` once any series has been
 // clicked: a bar turned off and on again in Tax Dollars would then show up in Tax Rates.
 const userHidden = new Set();
+
+// The Tax Rates lines the `show` link key names (TaxCalc.RATE_LINES), and the legend label each answers
+// to. The lines on screen are whatever the legend has not turned off; Share writes them back as `show`.
+const RATE_LABELS = { fedeff:'Federal Effective', steff:'State Effective', toteff:'Total Effective',
+                      fedmarg:'Fed Marginal (Ordinary)', stmarg:'State Marginal', cg:'Fed CG Rate (incl NIIT)',
+                      allin:'Total incl. IRMAA (this year)' };
+const shownLines = () => TaxCalc.RATE_LINES.filter(n => !userHidden.has(RATE_LABELS[n]));
+function setShownLines(lines) {
+  for (const n of TaxCalc.RATE_LINES) userHidden[lines.includes(n) ? 'delete' : 'add'](RATE_LABELS[n]);
+  applyVisibility();
+  chartMain?.update('none');
+}
+
 function applyVisibility() {
   if (!chartMain) return;
   chartMain.data.datasets.forEach((ds, i) => {
@@ -2122,7 +2132,12 @@ const EDITED_HINT = 'You have edited the notes, so the brackets line no longer f
 const SP = { open: false, view: 'list', detail: null, pending: null, confirm: null, rows: [],
              status: '', warn: false, nameDraft: '', notesDraft: null };
 const spEsc = DisplayHelpers.escapeHtml;
-const currentPayload = () => Object.fromEntries(new URLSearchParams(buildShareParams()));
+// What a saved plan holds: the Share link's keys without `show`, which is the legend's choice and not part of the plan.
+const currentPayload = () => {
+  const p = Object.fromEntries(new URLSearchParams(buildShareParams()));
+  delete p.show;
+  return p;
+};
 const payloadGetter = payload => k => Object.prototype.hasOwnProperty.call(payload, k) ? payload[k] : null;
 const summaryOf = payload => TaxCalc.planSummary(payloadGetter(payload));
 const pctText = r => `${+(r * 100).toFixed(2)}%`;
@@ -2567,6 +2582,8 @@ function buildShareParams() {
   if (cfg.autoTax)          p.ra = 1;
   if (!isFullZoom()) { p.vl = viewLo; p.vh = viewHi; }   // Fed income; legacy zl/zh were ordinary
   if (explainOn) p.ex = 1;
+  const shown = TaxCalc.showText(shownLines());   // '' while every line is drawn
+  if (shown) p.show = shown;
   return new URLSearchParams(p).toString();
 }
 
@@ -2595,7 +2612,7 @@ SharePanel.init({
 // amounts. A key in neither list is withheld too, but feedback.tests.js fails until every key
 // buildShareParams() can emit is in exactly one list.
 const SHARE_PRIVACY = {
-  safe: ['st', 's', 'yr', 'in', 'rw', 'ra', 'ex'],
+  safe: ['st', 's', 'yr', 'in', 'rw', 'ra', 'ex', 'show'],
   personal: [
     'a1', 'a2',                                                    // ages
     'ss', 'cs', 'cb', 'pm',                                        // Social Security, sale, basis, prior-year income
@@ -2780,6 +2797,14 @@ function applyParams(get, { complete = false } = {}) {
     explainOn = get('ex') === '1';
     $('btn-explain').classList.toggle('active', explainOn);
   }
+  // `show`: the Tax Rates lines to draw. It is the legend's choice, which a saved plan does not hold, so
+  // a plan load, which carries no `show`, leaves the legend as it is.
+  const showRaw = get('show');
+  if (showRaw !== null && showRaw !== undefined) {
+    const s = TaxCalc.parseShow(showRaw);
+    if (s.unknown.length) L.errors.push('unknown show name ' + s.unknown.join(', '));
+    if (s.lines.length) setShownLines(s.lines);
+  }
   updCgBasis();
   syncRangeSlider();
   return L;
@@ -2790,7 +2815,7 @@ function applyParams(get, { complete = false } = {}) {
 <div class="modal-bg" id="modal-bg" onclick="if(event.target===this)closeModal()">
   <div class="modal-box">
     <div class="modal-hdr">
-      <h2>Income Tax Planner v2.16 — How to Use</h2>
+      <h2>Income Tax Planner v2.17 — How to Use</h2>
       <button class="modal-close" onclick="closeModal()">&#x2715;</button>
     </div>
 
@@ -2801,6 +2826,10 @@ function applyParams(get, { complete = false } = {}) {
     <details class="modal-section">
       <summary>Change Log</summary>
       <dl class="modal-kv">
+        <dt>v2.17</dt>
+        <dd><ul>
+          <li>The Fed Marginal line, and the Total incl. IRMAA line where it applies, now start at their true values at the left edge of the View.</li>
+        </ul></dd>
         <dt>v2.16</dt>
         <dd><ul>
           <li>New <strong>Save/Load</strong> button beside Share. Save a plan under a name, with notes that start with its federal bracket, IRMAA tiers and state bracket; each saved plan shows its gross income, AGI and total tax. Load puts every entry back and says whether the total tax still matches what was saved. Export and Import move a plan to a file and back. Plans stay in this browser on this device.</li>

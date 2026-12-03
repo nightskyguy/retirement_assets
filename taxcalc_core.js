@@ -267,12 +267,13 @@
     // Everything that came in at a point: Fed income, tax-exempt interest, and the untaxed money.
     const grossOf = d => d.ordInc + cfg.ssIncome + d.cgGain + cfg.muni + cfg.untaxed;
 
-    // Derived fields shared by the sweep and by the exact row. prevFedTax === null means "no left
-    // neighbor", so no marginal rate; h is the difference width.
+    // Derived fields shared by the sweep and by the exact row. The federal marginal rate is the change
+    // in ordinary tax over the `h` dollars below the row, so every row needs the tax at its income
+    // minus h, the first row of a sweep included (see sweepRows).
     function deriveRow(p, prevFedTax, h) {
       const denom    = Math.max(p.ordInc + cfg.ssIncome + p.cgGain, 1);
       const totalTax = p.fedTax + p.fedCGTax + p.niit + p.IRMAA + p.stTaxOrd + p.stTaxCG;
-      const fedMarg = prevFedTax === null ? 0 : (p.fedTax - prevFedTax) / h;
+      const fedMarg = (p.fedTax - prevFedTax) / h;
       // The solid effective rates are INCOME taxes. This year's IRMAA is a flat charge set by income
       // two years ago, so over a small income it is an enormous "rate"; `allIn` carries it, and is
       // shown (allInShown) only where it stays within the sum of the two marginal rates.
@@ -284,6 +285,16 @@
         totEff:  (totalTax - p.IRMAA) / denom,
         allInShown: p.IRMAA > 0 && allIn <= Math.max(0, fedMarg) + Math.max(0, p.stMarg) ? allIn : null
       };
+    }
+
+    // The rows a chart draws: `n` columns of ordinary income, min, min + step, and so on. Each row's
+    // marginal rate is measured against the tax one step BELOW it, so the point one step left of `min`
+    // is priced too and the first row gets a real rate. Without it that row has no marginal rate and
+    // plots at 0%, whatever bracket the View starts in.
+    function sweepRows(min, step, n) {
+      const pts = [];
+      for (let i = -1; i < n; i++) pts.push(calcAt(min + i * step));
+      return pts.slice(1).map((p, i) => deriveRow(p, pts[i].fedTax, step));
     }
 
     // The paying IRMAA tiers in the dollars of the year `ahead` of the selected one.
@@ -472,7 +483,7 @@
       return { fields: spec.names, values, csv };
     }
 
-    return { cfg, indexFactors, deriveIncome, calcAt, grossOf, deriveRow, irmaaTiers, irmaaAt,
+    return { cfg, indexFactors, deriveIncome, calcAt, grossOf, deriveRow, sweepRows, irmaaTiers, irmaaAt,
              resultFor, buildResult, bracketRoom, irmaaRoom, conversionTax, conversionCost, nextConversionStep,
              withdrawalForTax };
   }
@@ -596,8 +607,31 @@
     };
   }
 
+  // ─── THE TAX RATES LINES ───────────────────────────────────────────────────
+  // The `show` link key names the lines the Tax Rates chart draws, and the chart draws no others. The
+  // names are fixed here, in the chart's order, so the page, the guide and the tests agree on them.
+  // Only the page reads `show`: it draws the chart, and the command line has none.
+  const RATE_LINES = ['fedeff', 'steff', 'toteff', 'fedmarg', 'stmarg', 'cg', 'allin'];
+
+  // `show` text -> { lines, unknown }: the lines it names, once each in the chart's order, and every
+  // name that is not a line. Case and spaces do not matter. Text that names nothing gives lines: [],
+  // which the page reads as "draw them all".
+  function parseShow(text) {
+    const named = String(text ?? '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+    return { lines: RATE_LINES.filter(n => named.includes(n)),
+             unknown: [...new Set(named.filter(n => !RATE_LINES.includes(n)))] };
+  }
+
+  // The `show` value for the lines on screen, in the chart's order. '' when every line is drawn, which
+  // is what a link leaves out, and when none is, which the link cannot say.
+  function showText(lines) {
+    const on = RATE_LINES.filter(n => lines.includes(n));
+    return on.length === RATE_LINES.length ? '' : on.join(',');
+  }
+
   const api = { BASE_YEAR, IRMAA_AHEAD, DETAIL_FIELDS, RESULT_DEFAULT, RESULT_RATES, RESULT_FIELDS, ALL_NAMES,
-                detailValue, wholeDollars, newConfig, configFromParams, returnSpec, create, applyPin, run, planSummary };
+                RATE_LINES, detailValue, wholeDollars, newConfig, configFromParams, returnSpec, parseShow, showText,
+                create, applyPin, run, planSummary };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.TaxCalc = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

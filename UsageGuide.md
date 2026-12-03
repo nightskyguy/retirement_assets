@@ -86,6 +86,7 @@ with a teal line, the Ordinary slider shows it, and it is the income a `return` 
 | `pi` | Ordinary income to show on the chart, which fills the details panel and is the income a `return` link calculates at. The page sets Other ordinary income (`ot`) so the entries add up to it. | Any number, negative allowed (a net loss). Default: the ordinary income entered. |
 | `vl`, `vh` | The visible range, as **total** income (the top axis) | Low and high, in dollars, from -300000 up. Default 30000 to 620000. Omit both for the default view. |
 | `ex` | Set to `1` to switch on Explain, which labels what moves the tax rate | Off by default |
+| `show` | Which lines the Tax Rates chart draws, as a comma list: `fedeff` Federal Effective, `steff` State Effective, `toteff` Total Effective, `fedmarg` Fed Marginal, `stmarg` State Marginal, `cg` Fed CG Rate, `allin` Total incl. IRMAA | Every line. `show=toteff,fedmarg` draws only those two. Order, capitals and spaces do not matter. A name that is not on the list is reported as a link error. Clicking an entry in the chart legend hides or shows that line, and **Share** writes the lines on screen as `show`. A saved plan does not keep it. |
 
 ### Asking for a result
 

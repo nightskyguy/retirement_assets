@@ -945,9 +945,9 @@ Those *Moldy Brackets* have added to another problem: there is a ["Tax Torpedo"]
 
 #### Where Did the 22% Bracket Go?
 
-A married couple who are both 65 or older can look at the [Income Tax Planner's marginal-rate line](https://tools.netcitizen.us/standalone/IncomeTaxPlanner.html?st=MFJ&s=FL&a1=65&a2=65&yr=2026&ot=160000&vl=10000&vh=280000) and see the rate jump from 12% straight to about 24.6%, with no 22% step in between. The 22% bracket is there, but in 2026 it is only **$1,700 wide**.
+A married couple who are both 65 or older can look at the [Income Tax Planner's marginal-rate line](https://tools.netcitizen.us/standalone/IncomeTaxPlanner.html?st=MFJ&s=FL&a1=65&a2=65&yr=2026&ot=160000&vl=10000&vh=280000&show=toteff,fedmarg) and see the rate jump from 12% straight to about 24.6%, with no 22% step in between. The 22% bracket is there, but in 2026 it is only **$1,700 wide**.
 
-Two thresholds land almost on top of each other. Couple, both 65 or older, no Social Security income, 2026:
+Two thresholds land almost on top of each other. Couple, both 65 or older, 2026:
 
 | Ordinary income | Federal marginal rate | Why |
 |---|---|---|
@@ -971,7 +971,7 @@ See it for yourself:
 - [Both age 65, tax year 2029](https://tools.netcitizen.us/standalone/IncomeTaxPlanner.html?st=MFJ&s=FL&a1=65&a2=65&yr=2029&ot=160000&vl=10000&vh=280000&show=toteff,fedmarg) - the OBBBA senior deduction has expired, and the 22% band is back.
 - [The hump, $210,000-$260,000](https://tools.netcitizen.us/standalone/IncomeTaxPlanner.html?st=MFJ&s=FL&a1=65&a2=65&yr=2026&ot=248000&vl=210000&vh=260000&ex=1&show=toteff,fedmarg) - the marginal rate climbs from 24.64% to 26.88%, then falls to 24% at $250,000.
 
-Each link above draws only the Total Effective and Federal Marginal lines, which makes the steps easier to read. Click an entry in the chart legend to bring any other line back.
+Every link in this section draws only the Total Effective and Federal Marginal lines, which makes the steps easier to read. Click an entry in the chart legend to bring any other line back.
 
 #### No "Long Term Capital Gains" in most states
 

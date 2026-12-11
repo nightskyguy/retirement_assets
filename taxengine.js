@@ -638,13 +638,21 @@ var TAXData = {
 		BasisStepUp: 0.50,
 		YEAR: 2026,
 		INFLATION_INDEXED: false,  // Tax-General 10-105 thresholds are statutory
-		NOTE: 'Retirement income: Maryland excludes up to $41,200 (the 2025 figure; 2026 is not yet published) of qualified pension income for filers 65+ or disabled, reduced dollar-for-dollar by Social Security/Railroad Retirement received (traditional IRA distributions do not qualify). Maryland county/local income taxes (2.25% to 3.3% depending on county) apply to all Maryland taxable income, including IRA/401(k) distributions, interest, dividends, and capital gains, and every county plus Baltimore City levies one; this calculator does not include them, so total tax is understated for essentially every Maryland resident.',
+		NOTE: 'Retirement income: Maryland excludes up to $41,200 (the 2025 figure; 2026 is not yet published) of qualified pension income for filers 65+ or disabled, reduced dollar-for-dollar by Social Security/Railroad Retirement received (traditional IRA distributions do not qualify). County income tax is included at a statewide average of 3.12%. Actual county rates run from 2.25% to 3.3%, so tax is overstated in low-rate counties such as Worcester and slightly understated in the highest. Capital gains: the extra 2% on long-term gains when federal AGI is over $350,000 is applied to every gain. Gains the law exempts from it, such as a main home sold for under $1.5 million, are not separated out, so tax is overstated on those.',
 		SSTaxation: 0.00,  // Does not tax Social Security benefits
 		RETIREMENT_EXCLUSION: { mode: 'cap', types: ['pension'], cap: 41200, ageGate: 65, reduceBySS: true },
+		// 2% more on the whole net capital gain once federal AGI passes $350,000, either filing status.
 		CAPITAL_GAINS: {
-			MFJ: { brackets: [ {l: 350000 - 1, r: 0.0}, {l: Infinity, r: 0.02 }] },
-			SGL: { brackets: [ {l: 350000 - 1, r: 0.0}, {l: Infinity, r: 0.02 }] }
+			surtax: { rate: 0.02, over: { MFJ: 350000, SGL: 350000 }, basis: 'federalAGI', indexed: false },
+			source: { year: 2026, status: 'published', doc: 'Comptroller Technical Bulletin 58 (2025-12-29); Tax-General 10-105(a)(3)' },
 		},
+		// The county income tax, as one rate on all taxable income: each county's 2026 rate weighted by
+		// its residents' net taxable income, so the large high-income counties carry the average. Anne
+		// Arundel and Frederick charge by bracket and enter at 2.94% and 2.96%.
+		SURTAXES: [
+			{ over: { MFJ: 0, SGL: 0 }, rate: 0.0312, indexed: false,
+			  source: { year: 2026, status: 'derived', doc: 'Dept. of Legislative Services: 2026 county income tax rates weighted by tax year 2024 net taxable income by county, 3.12%' } },
+		],
 		// Brackets: Comptroller Tax Rate Schedules I (single) and II (joint), as amended for tax years
 		// after 2024 (6.25% and 6.5% top bands). Standard deduction: a flat amount, COLA-indexed from
 		// 2025; the 2026 single figure is the withholding guide's, and joint is twice single by statute.
@@ -790,7 +798,7 @@ var TAXData = {
 
 	OR: {
 		STATE: 'Oregon',
-		NOTE: 'Local income taxes: Portland-area residents owe the Metro Supportive Housing Services tax (1%) and the Multnomah County Preschool for All tax (1.5% to 3%) on taxable income above $125,000 single / $200,000 joint, including retirement distributions, interest, dividends, and capital gains; this calculator does not include them, so total tax is understated for higher-income Portland-area residents. Oregon\'s subtraction for federal income tax paid (up to about $8,500) is not applied, so tax is overstated. The personal exemption credit and the 65+ standard deduction add-on use their 2025 amounts.',
+		NOTE: 'Local income taxes: Portland-area residents owe the Metro Supportive Housing Services tax (1%) and the Multnomah County Preschool for All tax (1.5% to 3%) on taxable income above $125,000 single / $200,000 joint, including retirement distributions, interest, dividends, and capital gains; this calculator does not include them, so total tax is understated for higher-income Portland-area residents. Oregon\'s subtraction for federal income tax paid is applied: up to $8,750 for 2026, less at higher incomes, and nothing from $145,000 single / $290,000 joint. The personal exemption credit and the 65+ standard deduction add-on use their 2025 amounts.',
 		BasisStepUp: 0.50,
 		YEAR: 2026,
 		SSTaxation: 0.00,  // Does not tax Social Security benefits
@@ -801,7 +809,19 @@ var TAXData = {
 		SOURCES: {
 			brackets: { year: 2026, status: 'published', doc: 'Oregon Withholding Tax Formulas 150-206-436 (Rev. 12-31-25)' },
 			std:      { year: 2026, status: 'published', doc: 'Oregon Withholding Tax Formulas 150-206-436 (Rev. 12-31-25)' },
-			ALLOWANCES: { year: 2026, status: 'unverified', doc: 'exemption credit and 65+ add-on at their 2025 amounts; the federal tax subtraction is not modeled' },
+			ALLOWANCES: { year: 2026, status: 'unverified', doc: 'exemption credit and 65+ add-on at their 2025 amounts' },
+		},
+		// Federal income tax after credits comes off Oregon income up to a limit that indexes each year.
+		// The limit falls by a fifth at each $5,000 (single) or $10,000 (joint) of federal AGI above
+		// $125,000 / $250,000. Net investment income tax does not count.
+		FEDERAL_TAX_DEDUCTION: {
+			includeNIIT: false,
+			cap: { MFJ: 8750, SGL: 8750 }, indexed: true,
+			phaseout: { kind: 'steps', basis: 'federalAGI', indexed: false, table: {
+				MFJ: [{ l: 249999, r: 1 }, { l: 259999, r: 0.8 }, { l: 269999, r: 0.6 }, { l: 279999, r: 0.4 }, { l: 289999, r: 0.2 }, { l: Infinity, r: 0 }],
+				SGL: [{ l: 124999, r: 1 }, { l: 129999, r: 0.8 }, { l: 134999, r: 0.6 }, { l: 139999, r: 0.4 }, { l: 144999, r: 0.2 }, { l: Infinity, r: 0 }],
+			} },
+			source: { year: 2026, status: 'published', doc: '2026 Publication OR-ESTIMATE (limit 8,750); 2025 Form OR-40 instructions, Table 4 (the AGI steps) and worksheet' },
 		},
 		ALLOWANCES: [
 			{ apply: 'credit', amount: { perFiler: 256 }, indexed: true,
@@ -940,7 +960,7 @@ var TAXData = {
 		STATE: 'Nebraska',
 		BasisStepUp: 0.50,
 		YEAR: 2026,
-		NOTE: 'Retirement income: Nebraska offers a retirement-income exclusion for qualifying IRA/401(k) and pension distributions, which this calculator does not apply, so tax is overstated for retirees who qualify. The personal exemption credit uses the 2025 amount.',
+		NOTE: 'Retirement income: IRA, 401(k) and private pension distributions are fully taxable. Military retirement pay and federal Civil Service (CSRS) annuities are exempt, which this calculator does not apply, so tax is overstated for retirees who receive them. The personal exemption credit uses the 2025 amount.',
 		SSTaxation: 0.00,  // Does not tax Social Security benefits (LB873, eff. 2024)
 		// 2026 Nebraska Tax Calculation Schedule (8-460-2026) and the Department's own rate chronology:
 		// GRADUATED, not flat - 2.46%, then 3.51%, then 4.55%. The top two rows of the published schedule
@@ -973,18 +993,23 @@ var TAXData = {
 		}
 	}, // NEBRASKA
 
-	// ALABAMA - brackets/rates unchanged since 2006; federal income tax deduction not modeled
+	// ALABAMA - brackets/rates unchanged since 2006
 	AL: {
 		STATE: 'Alabama',
 		BasisStepUp: 0.50,
 		YEAR: 2026,
 		INFLATION_INDEXED: false,
-		NOTE: 'Retirement income: Alabama fully exempts defined-benefit pension income (public or private); IRA/401(k) distributions are taxable but get a $6,000 exclusion for filers 65+. Alabama also allows a deduction for federal income taxes paid, which this calculator does not apply, so tax is overstated. Brackets unchanged since 2006 (not inflation-adjusted).',
+		NOTE: 'Retirement income: Alabama fully exempts defined-benefit pension income (public or private); IRA/401(k) distributions are taxable but get a $6,000 exclusion for filers 65+. Alabama also deducts the federal income tax paid, with no limit, and this calculator applies it. Brackets unchanged since 2006 (not inflation-adjusted).',
 		SSTaxation: 0.00,  // Does not tax Social Security benefits
 		RETIREMENT_EXCLUSION: [
 			{ mode: 'full', types: ['pension'] },
 			{ mode: 'cap', types: ['ira'], cap: 6000, ageGate: 65 }
 		],
+		// All of the year's federal income tax, net investment income tax included, with no limit.
+		FEDERAL_TAX_DEDUCTION: {
+			includeNIIT: true,
+			source: { year: 2025, status: 'pending', doc: '2025 Form 40 booklet, Federal Income Tax Deduction Worksheet; the 2026 booklet is not yet published' },
+		},
 		SOURCES: {
 			brackets: { year: 2026, status: 'published', doc: 'Ala. Code 40-18-5: 2% / 4% / 5%, thresholds unchanged since 2006 and not indexed' },
 			std:      { year: 2026, status: 'published', doc: 'the standard deduction slides with income, so it is an ALLOWANCES rule' },
@@ -1020,14 +1045,17 @@ var TAXData = {
 		STATE: 'Arizona',
 		BasisStepUp: 1.00,
 		YEAR: 2026,
-		NOTE: 'Retirement income: Arizona exempts up to $2,500/person of government pension income (Arizona, other states, or the U.S. government), and fully exempts military retirement pay. Private pension, IRA, and 401(k) income remain fully taxable. This calculator does not apply the government-pension exclusion, so tax may be overstated for qualifying retirees. Arizona\'s extra exemption for filers 65 or older is not applied either, so tax is overstated for them.',
+		NOTE: 'Retirement income: Arizona exempts up to $2,500/person of government pension income (Arizona, other states, or the U.S. government), and fully exempts military retirement pay. Private pension, IRA, and 401(k) income remain fully taxable. This calculator does not apply the government-pension exclusion, so tax may be overstated for qualifying retirees. The $2,100 exemption for each filer 65 or older is applied.',
 		SSTaxation: 0.00,  // Does not tax Social Security benefits
 		SOURCES: {
 			brackets: { year: 2026, status: 'published', doc: 'A.R.S. 43-1011: flat 2.5%' },
 			std:      { year: 2026, status: 'published', doc: 'A.R.S. 43-1041: the federal standard deduction' },
-			ALLOWANCES: { year: 2026, status: 'unverified', doc: 'the 65+ exemption is not applied: sources give 2,100 and 2,300' },
+			ALLOWANCES: { year: 2026, status: 'unverified', doc: 'the 65+ exemption; the exemption for blind filers and any other are not applied' },
 		},
-		ALLOWANCES: [],
+		ALLOWANCES: [
+			{ apply: 'deduction', amount: { perSenior: 2100, minAge: 65 }, indexed: false,
+			  source: { year: 2026, status: 'published', doc: 'A.R.S. 43-1023(E): 2,100 for each filer 65 or older' } },
+		],
 		MFJ: {
 			std: 'FEDERAL',  // AZ uses federal standard deduction
 			brackets: [
@@ -1075,7 +1103,7 @@ var TAXData = {
 		STATE: 'Indiana',
 		BasisStepUp: 0.50,
 		YEAR: 2026,
-		NOTE: 'Indiana county income taxes (roughly 0.5% to 3% depending on county) apply to Indiana adjusted gross income, including IRA/401(k) distributions, interest, dividends, and capital gains, and all 92 counties levy one; this calculator does not include them, so total tax is understated for essentially every Indiana resident.',
+		NOTE: 'County income tax is included at a statewide average of 1.71%. Actual county rates run from 0.5% to 3%, so tax is overstated in low-rate counties and understated in high-rate ones.',
 		SSTaxation: 0.00,  // Does not tax Social Security benefits
 		SOURCES: {
 			brackets: { year: 2026, status: 'published', doc: 'IC 6-3-2-1: 2.95% for 2026' },
@@ -1090,6 +1118,12 @@ var TAXData = {
 			{ apply: 'deduction', amount: { perSenior: 500, minAge: 65 }, indexed: false,
 			  phaseout: { kind: 'steps', basis: 'federalAGI', indexed: false, table: { MFJ: [{ l: 39999, r: 1 }, { l: Infinity, r: 0 }], SGL: [{ l: 39999, r: 1 }, { l: Infinity, r: 0 }] } },
 			  source: { year: 2026, status: 'published', doc: 'Indiana DOR: 500 more for each filer 65 or older when federal AGI is under 40,000' } },
+		],
+		// The county income tax, as one rate on all taxable income: each county's rate weighted by its
+		// population times per capita income. County rates run from 0.5% to 3%.
+		SURTAXES: [
+			{ over: { MFJ: 0, SGL: 0 }, rate: 0.0171, indexed: false,
+			  source: { year: 2026, status: 'derived', doc: 'DOR Departmental Notice #1 (Oct. 1, 2026) county rates, weighted by 2025 population x per capita income, 1.71%' } },
 		],
 		MFJ: {
 			std: 0,
@@ -1138,7 +1172,7 @@ var TAXData = {
 		STATE: 'Maine',
 		BasisStepUp: 0.50,
 		YEAR: 2026,
-		NOTE: 'Maine\'s standard deduction and personal exemption both phase out at higher incomes, which this calculator does not apply, so tax may be understated for higher-income filers. Retirement income: Maine deducts up to $49,824 of pension/IRA income, reduced dollar-for-dollar by Social Security/Railroad Retirement received. The deduction phases out above $125,000 AGI (Single)/$250,000 (MFJ); this calculator applies the phase-out as a single step at the threshold rather than Maine\'s actual gradual reduction, so tax may be overstated for filers just above the threshold. Brackets reflect 2026 values (inflation-adjusted by Maine Revenue Services); rates unchanged.',
+		NOTE: 'Maine\'s standard deduction and personal exemption both phase out at higher incomes, and this calculator applies both phase-outs. Retirement income: Maine deducts up to $49,824 of pension/IRA income, reduced dollar-for-dollar by Social Security/Railroad Retirement received. The deduction phases out above $125,000 AGI (Single)/$250,000 (MFJ); this calculator applies the phase-out as a single step at the threshold rather than Maine\'s actual gradual reduction, so tax may be overstated for filers just above the threshold. Brackets reflect 2026 values (inflation-adjusted by Maine Revenue Services); rates unchanged.',
 		SSTaxation: 0.00,  // Does not tax Social Security benefits
 		RETIREMENT_EXCLUSION: {
 			mode: 'phaseout', types: ['pension', 'ira'], cap: 49824, reduceBySS: true,
@@ -1153,11 +1187,18 @@ var TAXData = {
 			brackets: { year: 2026, status: 'published', doc: 'MRS 2026 individual income tax rate schedule (rev. 2026-05-20)' },
 			std:      { year: 2026, status: 'published', doc: 'MRS 2026 rate schedule: standard deduction 31,400 / 15,700' },
 			RETIREMENT_EXCLUSION: { year: 2026, status: 'published', doc: 'MRS 2026 rate schedule: pension income deduction cap' },
-			ALLOWANCES: { year: 2026, status: 'unverified', doc: 'personal exemption; its phase-out and the standard deduction\'s are not modeled' },
+			ALLOWANCES: { year: 2026, status: 'unverified', doc: 'the personal exemption; any other allowance is not checked' },
+		},
+		// The standard deduction and the personal exemption each shrink evenly to zero over a fixed
+		// span of Maine AGI.
+		STD_ADJUST: {
+			phaseout: { kind: 'range', basis: 'stateAGI', start: { MFJ: 204550, SGL: 102250 }, range: { MFJ: 150000, SGL: 75000 }, indexed: true },
+			source: { year: 2026, status: 'derived', doc: '36 M.R.S. 5124-C: spans of 75,000 / 150,000; the 2026 starting incomes are the statute\'s 80,000 / 160,000 after indexing, from secondary sources' },
 		},
 		ALLOWANCES: [
 			{ apply: 'deduction', amount: { perFiler: 5300 }, indexed: true,
-			  source: { year: 2026, status: 'published', doc: 'MRS 2026 rate schedule and 2026 Form 1040ES: personal exemption 5,300' } },
+			  phaseout: { kind: 'range', basis: 'stateAGI', start: { MFJ: 409150, SGL: 341000 }, range: 125000, indexed: true },
+			  source: { year: 2026, status: 'derived', doc: 'personal exemption 5,300 (MRS 2026 rate schedule); 36 M.R.S. 5126-A: gone 125,000 above a start whose 2026 value is from secondary sources' } },
 		],
 		SURTAXES: [
 			{ over: { MFJ: 1500000, SGL: 1000000 }, rate: 0.02, indexed: false, source: { year: 2026, status: 'published', doc: 'MRS 2026 rate schedule: 2% on taxable income over 1,500,000 joint / 1,000,000 single' } },
@@ -1181,12 +1222,12 @@ var TAXData = {
 	}, // MAINE
 
 	// MINNESOTA - 2026 (brackets inflation-adjusted +2.369% from 2025 by MN DOR; rates unchanged)
-	// SSTaxation 0.85: MN includes SS in state income for filers above ~$105k MFJ — no subtraction available
+	// Social Security is priced by SS_SUBTRACTION; SSTaxation is not read for a state that has it.
 	MN: {
 		STATE: 'Minnesota',
 		BasisStepUp: 0.50,
 		YEAR: 2026,
-		NOTE: 'Brackets and standard deduction are tax year 2026 values published by the Minnesota Department of Revenue (inflation-adjusted +2.369% from 2025; rates unchanged). Minnesota taxes Social Security — 85% of SS is included in state taxable income at moderate-to-high incomes. Lower-income filers may qualify for a Social Security subtraction that this calculator does not apply, so tax may be overstated for those filers. Minnesota\'s extra standard deduction for filers 65 or older is not applied, so tax is overstated for them.',
+		NOTE: 'Brackets and standard deduction are tax year 2026 values published by the Minnesota Department of Revenue. Social Security is untaxed up to $110,780 of AGI joint ($86,410 single) and becomes taxable in steps above that. Minnesota\'s alternative Social Security subtraction, which is larger for a few filers in that range, is not applied, so tax may be slightly overstated for them. The extra standard deduction for filers 65 or older, and the deduction\'s phase-out at high incomes, are applied.',
 		SSTaxation: 0.85,
 		// MN does NOT conform to the federal standard deduction; it publishes its own, which is
 		// lower. `std: 'FEDERAL'` was set here on 2026-06-30 alongside a comment saying MN used the
@@ -1196,7 +1237,24 @@ var TAXData = {
 		SOURCES: {
 			brackets: { year: 2026, status: 'published', doc: 'MN DOR 2025-12-16: tax year 2026 brackets' },
 			std:      { year: 2026, status: 'published', doc: 'MN DOR 2025-12-16: tax year 2026 standard deduction' },
-			ALLOWANCES: { year: 2026, status: 'unverified', doc: 'the 65+ additional standard deduction and the deduction\'s high-income phase-out are not applied' },
+			ALLOWANCES: { year: 2026, status: 'unverified', doc: 'the dependent exemption does not apply to this model; credits are not checked' },
+		},
+		// All federally taxable Social Security comes off below the starting income, 10% less of it for
+		// each $4,000 above. Minnesota also offers a smaller fixed-dollar alternative that wins only in a
+		// narrow income band; it is not applied.
+		SS_SUBTRACTION: {
+			basis: 'federalAGI', start: { MFJ: 110780, SGL: 86410 }, step: 4000, lossPerStep: 0.10, indexed: true,
+			source: { year: 2026, status: 'published', doc: 'MN DOR tax year 2026 inflation-adjusted amounts; Minn. Stat. 290.0132 subd. 26' },
+		},
+		// More per filer 65 or older, then the whole deduction shrinks by 3% of AGI over the first line
+		// and 10% of AGI over the second, never losing more than 80%.
+		STD_ADJUST: {
+			seniorAdd: { amount: { MFJ: 1600, SGL: 2000 }, minAge: 65 },
+			phaseout: { kind: 'tiers', basis: 'federalAGI', indexed: true, floorFraction: 0.2, tiers: {
+				MFJ: [{ over: 244400, rate: 0.03 }, { over: 337800, rate: 0.10 }],
+				SGL: [{ over: 244400, rate: 0.03 }, { over: 337800, rate: 0.10 }],
+			} },
+			source: { year: 2026, status: 'published', doc: 'MN DOR tax year 2026 inflation-adjusted amounts; Minn. Stat. 290.0123 subd. 2 and 5' },
 		},
 		ALLOWANCES: [],
 		MFJ: {
@@ -1222,11 +1280,20 @@ var TAXData = {
 	// MONTANA - HB 192 two-bracket reform eff. 2024; brackets NOT inflation-indexed — unchanged through 2026
 	// SSTaxation 0.85: MT exempts SS for low income; at moderate-high income, 85% is taxable (matching federal)
 	MT: {
+		// Net long-term capital gains have their own two rates on the ordinary bracket lines, and sit on
+		// top of the other income.
+		CAPITAL_GAINS: {
+			rates: {
+				MFJ: [{ l: 95000, r: 0.03 }, { l: Infinity, r: 0.041 }],
+				SGL: [{ l: 47500, r: 0.03 }, { l: Infinity, r: 0.041 }],
+			},
+			source: { year: 2026, status: 'published', doc: 'Montana DOR, HB 337 (2025): 3.0% and 4.1% on net long-term capital gains for 2026' },
+		},
 		STATE: 'Montana',
 		BasisStepUp: 0.50,
 		YEAR: 2026,
 		INFLATION_INDEXED: false,
-		NOTE: 'Retirement income: Montana allows a small income-tested retirement subtraction (being phased out) that this calculator does not apply, so tax may be overstated for lower-income retirees. Rates, bracket thresholds and the standard deduction are tax year 2026 values (HB 337; the standard deduction conforms to the federal amount). Bracket thresholds are not inflation-adjusted, so they move only when the legislature moves them; the top rate falls again to 5.4% in 2027. Capital gains: this calculator taxes capital gains at the full ordinary state rate. Montana instead taxes long-term capital gains at reduced rates below its ordinary top rate. Tax on a brokerage withdrawal is therefore overstated for this state, and the overstatement grows with the size of the gain realized, so a plan that harvests a large gain in one year is penalized most.',
+		NOTE: 'Retirement income: Montana allows a small income-tested retirement subtraction (being phased out) that this calculator does not apply, so tax may be overstated for lower-income retirees. Rates, bracket thresholds and the standard deduction are tax year 2026 values (HB 337; the standard deduction conforms to the federal amount). Bracket thresholds are not inflation-adjusted, so they move only when the legislature moves them; the top rate falls again to 5.4% in 2027. Capital gains: long-term gains are taxed at Montana\'s reduced rates of 3.0% and 4.1%.',
 		SSTaxation: 0.85,
 		// HB 337 (2025) widened the 4.7% band and cut the top rate: for 2026 the 5.65% rate starts
 		// above $47,500 single / $95,000 joint, falling again to 5.4% in 2027. The figures here were
@@ -1258,10 +1325,14 @@ var TAXData = {
 	// NORTH DAKOTA - HB 1158 rate cuts eff. 2024; brackets NOT inflation-indexed — unchanged through 2026
 	ND: {
 		STATE: 'North Dakota',
-		NOTE: 'Capital gains: this calculator taxes capital gains at the full ordinary state rate. North Dakota instead allows a deduction of up to 40% of capital gains income. Tax on a brokerage withdrawal is therefore overstated for this state, and the overstatement grows with the size of the gain realized, so a plan that harvests a large gain in one year is penalized most.',
+		NOTE: 'Capital gains: 40% of long-term capital gains is left out of North Dakota income.',
 		BasisStepUp: 0.50,
 		YEAR: 2026,
 		SSTaxation: 0.00,  // Does not tax Social Security benefits
+		CAPITAL_GAINS: {
+			exclude: 0.40,
+			source: { year: 2025, status: 'pending', doc: '2025 Form ND-1 booklet, net long-term capital gain exclusion worksheet: 40%' },
+		},
 		// 2026 Forms ND-1 and ND-EZ Tax Rate Schedules (Form ND-1ES, SFN 28709, 12-2025): a 0% band,
 		// then 1.95%, then 2.50%. The thresholds move with inflation each year - the 0% band top went
 		// from 48,475 in 2025 to 49,575 in 2026 - so they are not flagged as statutory-fixed.
@@ -1339,7 +1410,7 @@ var TAXData = {
 		BasisStepUp: 0.50,
 		YEAR: 2026,
 		INFLATION_INDEXED: false,
-		NOTE: 'South Carolina rewrote its individual income tax for 2026 (H. 4216): two rates, 1.99% and 5.21%, and a state deduction (the South Carolina Income Adjusted Deduction) in place of the federal standard deduction. That deduction is REDUCED at higher federal AGI, and this calculator always applies the full amount, so tax is understated for higher-income households. The $30,000 rate threshold is held flat here rather than indexed, which overstates tax in later years of a long plan. Retirement income: South Carolina allows a deduction of up to $10,000 of retirement income (401(k), IRA, or pension) for filers 65+, plus a separate age-based deduction of up to $15,000 (the two are coordinated, not additive). This calculator applies the $15,000 per person 65 or older, which is what the two give together; the retirement deduction for filers under 65 is not applied, so tax is overstated for them. Capital gains: this calculator taxes capital gains at the full ordinary state rate. South Carolina instead allows a 44% deduction on net long-term capital gains. Tax on a brokerage withdrawal is therefore overstated for this state, and the overstatement grows with the size of the gain realized, so a plan that harvests a large gain in one year is penalized most.',
+		NOTE: 'South Carolina rewrote its individual income tax for 2026 (H. 4216): two rates, 1.99% and 5.21%, and a state deduction (the South Carolina Income Adjusted Deduction) in place of the federal standard deduction. That deduction shrinks as federal AGI rises, and is gone at $95,000 single / $190,000 joint. The $30,000 rate threshold is held flat here rather than indexed, which overstates tax in later years of a long plan. Retirement income: South Carolina allows a deduction of up to $10,000 of retirement income (401(k), IRA, or pension) for filers 65+, plus a separate age-based deduction of up to $15,000 (the two are coordinated, not additive). This calculator applies the $15,000 per person 65 or older, which is what the two give together; the retirement deduction for filers under 65 is not applied, so tax is overstated for them. Capital gains: 44% of long-term capital gains is deducted.',
 		SSTaxation: 0.00,  // Does not tax Social Security benefits
 		// H. 4216, from TY2026: two brackets, 1.99% below 30,000 of South Carolina taxable income and
 		// 5.21% above it. The published form states the upper band as "5.21% minus $966", which is the
@@ -1348,11 +1419,18 @@ var TAXData = {
 		//
 		// `std` is the South Carolina Income Adjusted Deduction (SCIAD), not the federal figure: the state
 		// decoupled from IRC 63(b)-(g) and now starts from federal AGI, which is the base this engine
-		// already builds. The SCIAD is reduced at higher federal AGI by a formula published in SCDOR
-		// Information Letter #26-20; that reduction is not modeled - see NOTE.
+		// already builds. STD_ADJUST shrinks it to zero as federal AGI rises.
+		STD_ADJUST: {
+			phaseout: { kind: 'range', basis: 'federalAGI', start: { MFJ: 80000, SGL: 40000 }, range: { MFJ: 110000, SGL: 55000 }, indexed: false },
+			source: { year: 2026, status: 'published', doc: 'H. 4216 (Act 110 of 2026): the deduction is gone at 95,000 single / 190,000 joint of federal AGI' },
+		},
+		CAPITAL_GAINS: {
+			exclude: 0.44,
+			source: { year: 2026, status: 'published', doc: 'S.C. Code 12-6-1150: 44% of net capital gain; not amended by Act 110 of 2026' },
+		},
 		SOURCES: {
 			brackets: { year: 2026, status: 'published', doc: 'H. 4216 (2026): 1.99% / 5.21% at 30,000' },
-			std:      { year: 2026, status: 'published', doc: 'H. 4216 (2026): SC Income Adjusted Deduction 30,000 / 15,000 (its AGI reduction is not applied)' },
+			std:      { year: 2026, status: 'published', doc: 'H. 4216 (2026): SC Income Adjusted Deduction 30,000 / 15,000' },
 			ALLOWANCES: { year: 2026, status: 'unverified', doc: 'the 65+ deduction; its coordination with the retirement deduction is per person in law and per household here' },
 		},
 		ALLOWANCES: [
@@ -1376,22 +1454,29 @@ var TAXData = {
 	}, // SOUTH CAROLINA
 
 	// WISCONSIN - 2026 (brackets inflation-adjusted annually by WI DOR; rates unchanged since 2024 reform)
-	// Std deduction phases out at higher income — using base amount
 	WI: {
 		STATE: 'Wisconsin',
 		BasisStepUp: 1.00,
 		YEAR: 2026,
-		NOTE: 'Retirement income: starting with the 2025 tax year (filed 2026), Wisconsin exempts up to $24,000/person ($48,000 for a married couple) of pension/IRA income for filers 67+, with no income limit. Brackets and the standard deduction maximum are tax year 2026 values from the Wisconsin Department of Revenue, and include the 2025 Act 15 widening of the 4.40% band. Standard deduction phases out at higher incomes; base amounts are used here, so results may understate tax for high-income filers. Capital gains: this calculator taxes capital gains at the full ordinary state rate. Wisconsin instead excludes 30% of net long-term capital gains (60% for qualifying farm assets). Tax on a brokerage withdrawal is therefore overstated for this state, and the overstatement grows with the size of the gain realized, so a plan that harvests a large gain in one year is penalized most.',
+		NOTE: 'Retirement income: starting with the 2025 tax year (filed 2026), Wisconsin exempts up to $24,000/person ($48,000 for a married couple) of pension/IRA income for filers 67+, with no income limit. Brackets and the standard deduction maximum are tax year 2026 values from the Wisconsin Department of Revenue, and include the 2025 Act 15 widening of the 4.40% band. The standard deduction shrinks as income rises. Capital gains: 30% of long-term capital gains is excluded. The 60% exclusion for farm assets is not applied, so tax is overstated on a farm sale.',
 		SSTaxation: 0.00,  // Does not tax Social Security benefits
 		RETIREMENT_EXCLUSION: { mode: 'cap', types: ['pension', 'ira'], capPerPerson: 24000, ageGate: 67 },
 		// 2025 Wis. Act 15 widened the 4.40% band a long way - single from $29,370 to $50,480, joint
 		// from $39,150 to $67,300 - for tax years after 2024. This table missed it until 2026-09-22
 		// and taxed the whole gap at 5.30% instead. Figures are tax year 2026 from the WI DOR 2026
-		// Form 1-ES instructions; `std` is the MAXIMUM, which phases out with income (see NOTE).
+		// Form 1-ES instructions; `std` is the MAXIMUM, which STD_ADJUST shrinks as income rises.
+		STD_ADJUST: {
+			phaseout: { kind: 'linear', basis: 'stateAGI', start: { MFJ: 29040, SGL: 20120 }, step: 1, reduce: { MFJ: 0.19778, SGL: 0.12 }, indexed: true },
+			source: { year: 2026, status: 'published', doc: 'WI DOR 2026 Form 1-ES instructions: standard deduction schedules' },
+		},
+		CAPITAL_GAINS: {
+			exclude: 0.30,
+			source: { year: 2026, status: 'published', doc: 'Wis. Stat. 71.05(6)(b)9: 30% of long-term capital gain' },
+		},
 		SOURCES: {
 			brackets: { year: 2026, status: 'published', doc: 'WI DOR 2026 Form 1-ES instructions: tax rate schedules' },
 			std:      { year: 2026, status: 'published', doc: 'WI DOR 2026 Form 1-ES instructions: standard deduction maximum' },
-			ALLOWANCES: { year: 2026, status: 'unverified', doc: 'personal and 65+ exemptions; the standard deduction\'s income phase-out is not applied' },
+			ALLOWANCES: { year: 2026, status: 'unverified', doc: 'personal and 65+ exemptions' },
 		},
 		ALLOWANCES: [
 			{ apply: 'deduction', amount: { perFiler: 700 }, indexed: false,
@@ -1465,6 +1550,8 @@ const SOURCE_STATUSES = ['published', 'derived', 'pending', 'unverified'];
 // SOURCES.ALLOWANCES speaks for the LIST: whether the state's exemptions, credits and add-ons have been
 // checked as a whole. Each rule in the list also carries its own `source` for its figures.
 const SOURCE_FIELDS_REQUIRED = ['brackets', 'std', 'ALLOWANCES'];
+// The single-object state rules; each carries its own `source`.
+const STATE_RULE_BLOCKS = ['STD_ADJUST', 'SS_SUBTRACTION', 'FEDERAL_TAX_DEDUCTION', 'CAPITAL_GAINS'];
 
 // Returns { errors, flagged }: `errors` must be empty; `flagged` lists every figure that is not
 // 'published', so a suite run can print what is still waiting on a publication. Takes the table as
@@ -1499,6 +1586,11 @@ function checkStateSources(td = TAXData) {
                 if (!rule || !rule.source) errors.push(`${code}: ${list}[${i}] has no source`);
                 else checkEntry(`${code}: ${list}[${i}].source`, `${code}.${list}[${i}]`, rule.source);
             });
+        for (const block of STATE_RULE_BLOCKS) {
+            if (st[block] === undefined) continue;
+            if (!st[block].source) errors.push(`${code}: ${block} has no source`);
+            else checkEntry(`${code}: ${block}.source`, `${code}.${block}`, st[block].source);
+        }
     }
     return { errors, flagged };
 }
@@ -1515,10 +1607,80 @@ function checkStateAllowances(td = TAXData) {
     const ladder = (rows, rowOk) => Array.isArray(rows) && rows.length > 0 && rows[rows.length - 1].l === Infinity
         && rows.every((row, i) => isNum(row.l) && (i === 0 || row.l > rows[i - 1].l) && rowOk(row));
     const fraction = v => isNum(v) && v >= 0 && v <= 1;
+    const positive = v => isNum(v) && v > 0;
+    const amountOk = v => (isNum(v) && v >= 0) || byStatus(v, x => isNum(x) && x >= 0);
+    // One phase-out, wherever a rule carries it.
+    const checkPhaseout = (p, at) => {
+        if (!p || typeof p !== 'object') { errors.push(`${at}: phaseout is not an object`); return; }
+        if (!ALLOWANCE_BASES.includes(p.basis)) errors.push(`${at}: phaseout basis must be one of ${ALLOWANCE_BASES.join(', ')}`);
+        if (typeof p.indexed !== 'boolean') errors.push(`${at}: phaseout.indexed must be true or false`);
+        if (p.floorFraction !== undefined && !fraction(p.floorFraction)) errors.push(`${at}: floorFraction must be between 0 and 1`);
+        if (p.kind === 'linear') {
+            if (!byStatus(p.start, isNum)) errors.push(`${at}: linear phaseout needs start for MFJ and SGL`);
+            if (!positive(p.step) || !amountOk(p.reduce)) errors.push(`${at}: linear phaseout needs step > 0 and reduce >= 0 (or {MFJ, SGL})`);
+            if (p.per !== undefined && p.per !== 'rule' && p.per !== 'unit') errors.push(`${at}: per must be 'rule' or 'unit'`);
+            if (p.floor !== undefined && !byStatus(p.floor, isNum)) errors.push(`${at}: floor needs MFJ and SGL`);
+        } else if (p.kind === 'range') {
+            if (!byStatus(p.start, isNum)) errors.push(`${at}: range phaseout needs start for MFJ and SGL`);
+            if (!positive(p.range) && !byStatus(p.range, positive)) errors.push(`${at}: range phaseout needs range > 0 (or {MFJ, SGL})`);
+        } else if (p.kind === 'tiers') {
+            const tiersOk = rows => Array.isArray(rows) && rows.length > 0
+                && rows.every((row, i) => isNum(row.over) && fraction(row.rate) && (i === 0 || row.over > rows[i - 1].over));
+            if (!byStatus(p.tiers, tiersOk)) errors.push(`${at}: tiers phaseout needs MFJ and SGL lists of {over, rate} in rising order`);
+        } else if (p.kind === 'steps') {
+            const rowOk = row => (row.r !== undefined) !== (row.value !== undefined)
+                && (row.r === undefined || fraction(row.r)) && (row.value === undefined || (isNum(row.value) && row.value >= 0));
+            if (!byStatus(p.table, rows => ladder(rows, rowOk))) errors.push(`${at}: steps phaseout needs MFJ and SGL tables of {l, r} or {l, value} ending at Infinity`);
+        } else errors.push(`${at}: phaseout kind must be 'linear', 'range', 'tiers' or 'steps'`);
+    };
+    const onlyKeys = (o, keys, at) => {
+        for (const k of Object.keys(o)) if (!keys.includes(k)) errors.push(`${at}: unknown field '${k}'`);
+    };
+    const checkRuleBlocks = (code, st) => {
+        const adj = st.STD_ADJUST;
+        if (adj !== undefined) {
+            const at = `${code}: STD_ADJUST`;
+            onlyKeys(adj, ['seniorAdd', 'phaseout', 'source'], at);
+            if (!adj.seniorAdd && !adj.phaseout) errors.push(`${at}: needs seniorAdd or phaseout`);
+            if (adj.seniorAdd && !(amountOk(adj.seniorAdd.amount) && isNum(adj.seniorAdd.minAge))) errors.push(`${at}: seniorAdd needs amount and minAge`);
+            if (adj.phaseout) checkPhaseout(adj.phaseout, at);
+        }
+        const ss = st.SS_SUBTRACTION;
+        if (ss !== undefined) {
+            const at = `${code}: SS_SUBTRACTION`;
+            onlyKeys(ss, ['basis', 'start', 'step', 'lossPerStep', 'indexed', 'source'], at);
+            // The state's own AGI is not known until the taxable benefit is.
+            if (ss.basis !== 'federalAGI' && ss.basis !== 'magi') errors.push(`${at}: basis must be federalAGI or magi`);
+            if (!byStatus(ss.start, isNum) || !positive(ss.step) || !(positive(ss.lossPerStep) && ss.lossPerStep <= 1)) errors.push(`${at}: needs start, step and lossPerStep`);
+            if (typeof ss.indexed !== 'boolean') errors.push(`${at}: indexed must be true or false`);
+        }
+        const fed = st.FEDERAL_TAX_DEDUCTION;
+        if (fed !== undefined) {
+            const at = `${code}: FEDERAL_TAX_DEDUCTION`;
+            onlyKeys(fed, ['includeNIIT', 'cap', 'indexed', 'phaseout', 'source'], at);
+            if (typeof fed.includeNIIT !== 'boolean') errors.push(`${at}: includeNIIT must be true or false`);
+            if (fed.cap !== undefined && !(byStatus(fed.cap, positive) && typeof fed.indexed === 'boolean')) errors.push(`${at}: cap needs MFJ and SGL amounts and indexed`);
+            if (fed.phaseout !== undefined) {
+                if (fed.cap === undefined) errors.push(`${at}: a phaseout needs a cap to shrink`);
+                checkPhaseout(fed.phaseout, at);
+            }
+        }
+        const cg = st.CAPITAL_GAINS;
+        if (cg !== undefined) {
+            const at = `${code}: CAPITAL_GAINS`;
+            onlyKeys(cg, ['exclude', 'rates', 'surtax', 'source'], at);
+            if (cg.exclude === undefined && !cg.rates && !cg.surtax) errors.push(`${at}: needs exclude, rates or surtax`);
+            if (cg.exclude !== undefined && !fraction(cg.exclude)) errors.push(`${at}: exclude must be between 0 and 1`);
+            if (cg.rates && !byStatus(cg.rates, rows => ladder(rows, row => fraction(row.r)))) errors.push(`${at}: rates needs MFJ and SGL tables of {l, r} ending at Infinity`);
+            const s = cg.surtax;
+            if (s && !(byStatus(s.over, isNum) && fraction(s.rate) && ALLOWANCE_BASES.includes(s.basis) && typeof s.indexed === 'boolean')) errors.push(`${at}: surtax needs rate, over, basis and indexed`);
+        }
+    };
     for (const code of Object.keys(td)) {
         const st = td[code];
         if (!st || !st.STATE || !st.MFJ || !st.SGL) continue;
         if (![st.MFJ, st.SGL].some(f => (f.brackets || []).some(b => b.r > 0))) continue;
+        checkRuleBlocks(code, st);
         for (const flag of ['INFLATION_INDEXED', 'STD_INDEXED'])
             if (st[flag] !== undefined && typeof st[flag] !== 'boolean') errors.push(`${code}: ${flag} must be true or false`);
         for (const status of ['MFJ', 'SGL'])
@@ -1548,7 +1710,6 @@ function checkStateAllowances(td = TAXData) {
             const extra = Object.keys(a).filter(k => k !== kind && !(kind === 'perSenior' && k === 'minAge') && !(kind === 'pctOfTax' && k === 'basis'));
             if (extra.length) errors.push(`${at}: amount has unexpected ${extra.join(', ')}`);
             if (kind === 'flat' && !byStatus(a.flat, v => isNum(v) && v >= 0)) errors.push(`${at}: flat needs MFJ and SGL amounts`);
-            const amountOk = v => (isNum(v) && v >= 0) || byStatus(v, x => isNum(x) && x >= 0);
             if ((kind === 'perFiler' || kind === 'perSenior') && !amountOk(a[kind])) errors.push(`${at}: ${kind} must be a non-negative number or {MFJ, SGL}`);
             if (kind === 'perSenior' && !isNum(a.minAge)) errors.push(`${at}: perSenior needs minAge`);
             if (kind === 'pctOfTax') {
@@ -1556,23 +1717,7 @@ function checkStateAllowances(td = TAXData) {
                 if (!ALLOWANCE_BASES.includes(a.basis)) errors.push(`${at}: pctOfTax basis must be one of ${ALLOWANCE_BASES.join(', ')}`);
                 if (!byStatus(a.pctOfTax, rows => ladder(rows, row => fraction(row.r)))) errors.push(`${at}: pctOfTax needs MFJ and SGL tables of {l, r} ending at Infinity`);
             }
-            const p = rule.phaseout;
-            if (p === undefined) return;
-            if (!p || typeof p !== 'object') { errors.push(`${at}: phaseout is not an object`); return; }
-            if (!ALLOWANCE_BASES.includes(p.basis)) errors.push(`${at}: phaseout basis must be one of ${ALLOWANCE_BASES.join(', ')}`);
-            if (typeof p.indexed !== 'boolean') errors.push(`${at}: phaseout.indexed must be true or false`);
-            if (p.kind === 'linear') {
-                if (!byStatus(p.start, isNum)) errors.push(`${at}: linear phaseout needs start for MFJ and SGL`);
-                const reduceOk = (isNum(p.reduce) && p.reduce >= 0) || byStatus(p.reduce, x => isNum(x) && x >= 0);
-                if (!(isNum(p.step) && p.step > 0) || !reduceOk) errors.push(`${at}: linear phaseout needs step > 0 and reduce >= 0 (or {MFJ, SGL})`);
-                if (p.per !== undefined && p.per !== 'rule' && p.per !== 'unit') errors.push(`${at}: per must be 'rule' or 'unit'`);
-                if (p.floor !== undefined && !byStatus(p.floor, isNum)) errors.push(`${at}: floor needs MFJ and SGL`);
-                if (p.floorFraction !== undefined && !fraction(p.floorFraction)) errors.push(`${at}: floorFraction must be between 0 and 1`);
-            } else if (p.kind === 'steps') {
-                const rowOk = row => (row.r !== undefined) !== (row.value !== undefined)
-                    && (row.r === undefined || fraction(row.r)) && (row.value === undefined || (isNum(row.value) && row.value >= 0));
-                if (!byStatus(p.table, rows => ladder(rows, rowOk))) errors.push(`${at}: steps phaseout needs MFJ and SGL tables of {l, r} or {l, value} ending at Infinity`);
-            } else errors.push(`${at}: phaseout kind must be 'linear' or 'steps'`);
+            if (rule.phaseout !== undefined) checkPhaseout(rule.phaseout, at);
         });
     }
     return errors;
@@ -1877,6 +2022,16 @@ function findLimitByRate(entity, status, tgtrate, inflation = 1) {
     return { limit, rate: rate }
 }
 
+// The surtax rates in force at `amount` of taxable income (see SURTAXES in calculateProgressive).
+function surtaxRateAt(entity, status, amount, inflation = 1) {
+    const surtaxes = typeof entity === 'string' ? TAXData[entity]?.SURTAXES : undefined;
+    if (!surtaxes) return 0;
+    const factor = entityFactor(entity, inflation);
+    let rate = 0;
+    for (const s of surtaxes) if (amount >= (s.over[status] ?? s.over.SGL) * (s.indexed ? factor : 1)) rate += s.rate;
+    return rate;
+}
+
 // We want to find the limit of the next bracket HIGHER than the amount given (that is the upper limit).
 // For example if the limits are 10, 100, 1000 and the amount is 150 - we want the 1000 (less 1).
 // If amount is 99, we want 100.
@@ -1894,11 +2049,12 @@ function findUpperLimitByAmount(entity, status, amount, inflation = 1) {
     // zeroed the federal ceiling and stopped Fill Bracket / IRMAA Ceiling / ACA converting anything
     // in those states, and zeroed `yr.goalLimit` (hence
     // `targetSpend`) for every strategy outside the bracket/ordered/GK set.
-    if (idx === -1) return { limit: lims[0] - 1, rate: 0, nominalRate: 0 };
+    const surtax = surtaxRateAt(entity, status, amount, inflation);
+    if (idx === -1) return { limit: lims[0] - 1, rate: surtax, nominalRate: 0 };
 
     // IRMAA rows carry monthlyCost - flat monthly DOLLARS - where every other table carries
     // r, an annual marginal rate. One coalescing read rather than a second lookup function.
-    const rate = brks[idx].monthlyCost ?? brks[idx].r;
+    const rate = (brks[idx].monthlyCost ?? brks[idx].r) + surtax;
     const nominalRate = brks[idx].nr ?? 0;
     const nextB = brks[idx + 1];
     // Asymmetry kept on purpose: 0 here means "no upper limit" for the LAST bracket, the opposite
@@ -1976,15 +2132,16 @@ function calculateProgressive(entity, status, amount, inflation = 1, ratecreep =
 
     // SURTAXES: an extra rate charged on taxable income above a line, kept out of the bracket rows because
     // its line indexes differently from theirs (California's 1% over $1M is statutory while its
-    // brackets index; folded into the rows, inflation would carry an indexed row past it). Each is
+    // brackets index; folded into the rows, inflation would carry an indexed row past it). A line of 0
+    // is a second tax on all taxable income, such as an average county rate. Each is
     // { over: {MFJ, SGL}, rate, indexed, source }. The line is not a bracket edge, so `limit` and
-    // the ceiling lookups do not stop at it; every line in the tables is above $1M.
+    // the ceiling lookups do not stop at it.
     const surtaxes = typeof entity === 'string' ? TAXData[entity]?.SURTAXES : undefined;
     if (surtaxes) {
         const top = startPosition + amount;
         for (const s of surtaxes) {
             const line = (s.over[status] ?? s.over.SGL) * (s.indexed ? inflation : 1);
-            if (top > line) {
+            if (top > line || line === 0) {
                 cumulative += (top - Math.max(line, startPosition)) * s.rate * ratecreep;
                 marginalRate += s.rate * ratecreep;
             }
@@ -2113,12 +2270,17 @@ function evaluateRetirementCredit(retExcl, { pensionIncome, iraIncome, magi }) {
 //                   reduction = reduce x (excess over start / step, rounded up when ceil), times the
 //                   unit count when per is 'unit' (a credit cut "$6 per credit"); the amount never
 //                   falls below floor (dollars) or floorFraction of itself
+//               { kind: 'range', basis, start: {MFJ, SGL}, range: n | {MFJ, SGL}, indexed }
+//                   the amount shrinks evenly to zero over `range` dollars of income above start
+//               { kind: 'tiers', basis, tiers: {MFJ: [{over, rate}], SGL: [...]}, floorFraction, indexed }
+//                   reduction = each rate times the income between its `over` and the next one's;
+//                   the amount never falls below floorFraction of itself
 //               { kind: 'steps', basis, indexed, table: {MFJ: [{l, r} | {l, value}], SGL: [...]} }
 //                   the first row whose l the basis does not exceed: r scales the amount, value
 //                   replaces the per-unit amount. A cliff is a two-row table ending {l: Infinity, r: 0}.
-//             `phaseout.indexed` says whether its thresholds (start, l) grow with inflation; it is
-//             separate from the rule's own flag because a state can index an exemption and not the
-//             income line where it ends. `step` and `reduce` never index.
+//             `phaseout.indexed` says whether its thresholds (start, over, l) grow with inflation; it
+//             is separate from the rule's own flag because a state can index an exemption and not the
+//             income line where it ends. `step`, `reduce`, `range` and `rate` never index.
 //   offsetBy  optional 'retirementExclusion': the amount less the retirement exclusion already taken
 //   indexed   required boolean: whether the amount (and floor) grows with the plan's inflation factor
 //   source    required { year, status, doc }, checked the same way as SOURCES
@@ -2162,26 +2324,39 @@ function evaluateAllowance(rule, ctx) {
     if (units === 0) return 0;
 
     let total = perUnit * amountFactor * units;
-    const p = rule.phaseout;
-    if (p) {
-        const x = allowanceBasis(p.basis, ctx);
-        const thresholdFactor = p.indexed ? inflation : 1;
-        if (p.kind === 'steps') {
-            const row = allowanceRow(p.table, status, x, thresholdFactor);
-            total = row.value != null ? row.value * amountFactor * units : total * row.r;
-        } else if (p.kind === 'linear') {
-            const excess = x - (p.start[status] ?? p.start.SGL) * thresholdFactor;
-            if (excess > 0) {
-                const steps = p.ceil ? Math.ceil(excess / p.step) : excess / p.step;
-                const reduction = byStatusValue(p.reduce, status) * steps * (p.per === 'unit' ? units : 1);
-                let floor = p.floor ? (p.floor[status] ?? p.floor.SGL) * amountFactor : 0;
-                if (p.floorFraction != null) floor = Math.max(floor, p.floorFraction * total);
-                total = Math.max(Math.min(floor, total), total - reduction);
-            }
-        }
-    }
+    if (rule.phaseout) total = applyPhaseout(rule.phaseout, total, units, ctx, amountFactor);
     if (rule.offsetBy === 'retirementExclusion') total -= ctx.retirementExclusion || 0;
     return Math.max(0, total);
+}
+
+// An amount after a phase-out (see the grammar above). `units` is how many filers the amount covers
+// and `amountFactor` the inflation factor its dollar floors and replacement values take.
+function applyPhaseout(p, total, units, ctx, amountFactor) {
+    const { status } = ctx;
+    const x = allowanceBasis(p.basis, ctx);
+    const thresholdFactor = p.indexed ? ctx.inflation : 1;
+    if (p.kind === 'steps') {
+        const row = allowanceRow(p.table, status, x, thresholdFactor);
+        return row.value != null ? row.value * amountFactor * units : total * row.r;
+    }
+    if (p.kind === 'tiers') {
+        const rows = p.tiers[status] || p.tiers.SGL;
+        let reduction = 0;
+        for (let i = 0; i < rows.length; i++) {
+            const from = rows[i].over * thresholdFactor;
+            const to = i + 1 < rows.length ? rows[i + 1].over * thresholdFactor : Infinity;
+            if (x > from) reduction += rows[i].rate * (Math.min(x, to) - from);
+        }
+        return Math.max(total * (p.floorFraction ?? 0), total - reduction);
+    }
+    const excess = x - byStatusValue(p.start, status) * thresholdFactor;
+    if (!(excess > 0)) return total;
+    if (p.kind === 'range') return total * Math.max(0, 1 - excess / byStatusValue(p.range, status));
+    const steps = p.ceil ? Math.ceil(excess / p.step) : excess / p.step;
+    const reduction = byStatusValue(p.reduce, status) * steps * (p.per === 'unit' ? units : 1);
+    let floor = p.floor ? (p.floor[status] ?? p.floor.SGL) * amountFactor : 0;
+    if (p.floorFraction != null) floor = Math.max(floor, p.floorFraction * total);
+    return Math.max(Math.min(floor, total), total - reduction);
 }
 
 // Sum of the rules of one kind ('deduction' or 'credit'). A plain loop: this runs on every
@@ -2191,6 +2366,71 @@ function sumAllowances(rules, apply, ctx) {
     let sum = 0;
     for (const rule of rules) if (rule.apply === apply) sum += evaluateAllowance(rule, ctx);
     return sum;
+}
+
+// ============================================================================
+// State rules beside the allowances. Same contract: every figure is in the state's row, nothing below
+// names a state, and each block carries its own `source`. `ctx` is the one evaluateAllowance takes.
+// ============================================================================
+
+// STD_ADJUST: what a state does to its standard deduction after the table figure.
+//   seniorAdd  optional { amount: n | {MFJ, SGL}, minAge }: more per filer at or over minAge,
+//              indexed as `std` is
+//   phaseout   optional, any ALLOWANCES phase-out, applied to the deduction with that addition in it
+function adjustStandardDeduction(rule, std, ctx, amountFactor) {
+    let total = std;
+    const add = rule.seniorAdd;
+    if (add) total += byStatusValue(add.amount, ctx.status) * amountFactor
+        * countQualifyingFilers(ctx.ages || [], ctx.status, add.minAge);
+    return rule.phaseout ? applyPhaseout(rule.phaseout, total, 1, ctx, amountFactor) : total;
+}
+
+// SS_SUBTRACTION: { basis, start: {MFJ, SGL}, step, lossPerStep, indexed }. The state starts from the
+// federally taxable benefit and subtracts all of it up to `start` of income; each `step` dollars (or
+// part of one) above that loses `lossPerStep` of the subtraction. Returns the part the state taxes.
+// A state without this block taxes the flat share SSTaxation of the whole benefit.
+function stateTaxableBenefit(rule, taxableSS, ctx) {
+    const excess = allowanceBasis(rule.basis, ctx) - byStatusValue(rule.start, ctx.status) * (rule.indexed ? ctx.inflation : 1);
+    const lost = excess > 0 ? Math.min(1, Math.ceil(excess / rule.step) * rule.lossPerStep) : 0;
+    return taxableSS * lost;
+}
+
+// FEDERAL_TAX_DEDUCTION: federal income tax comes off state income.
+//   includeNIIT  whether the 3.8% net investment income tax counts as federal income tax
+//   cap          optional {MFJ, SGL} limit; `indexed` says whether it grows with inflation
+//   phaseout     optional, any ALLOWANCES phase-out, applied to the cap
+// `paid` is { incomeTax, niit }. `capped` is false while the deduction still moves with the federal tax.
+function evaluateFederalTaxDeduction(rule, paid, ctx) {
+    const tax = paid.incomeTax + (rule.includeNIIT ? paid.niit : 0);
+    if (!rule.cap) return { amount: tax, capped: false };
+    const factor = rule.indexed ? ctx.inflation : 1;
+    let cap = byStatusValue(rule.cap, ctx.status) * factor;
+    if (rule.phaseout) cap = applyPhaseout(rule.phaseout, cap, 1, ctx, factor);
+    return tax < cap ? { amount: tax, capped: false } : { amount: cap, capped: true };
+}
+
+// State tax before credits on `taxable` income, of which `gain` is long-term capital gain.
+// CAPITAL_GAINS holds any of:
+//   exclude  share of the gain left out of state income (taken out by the caller, so `gain` is net of it)
+//   rates    {MFJ, SGL} bracket rows the gain is taxed at instead, stacked on top of the other income
+//   surtax   { rate, over: {MFJ, SGL}, basis, indexed }: an extra rate on the whole gain once income
+//            passes `over`
+// Without `rates` the gain is taxed as ordinary income.
+function calculateStateTax(state, status, taxable, gain, ctx, creep) {
+    const rule = TAXData[state].CAPITAL_GAINS;
+    if (rule?.rates && gain > 0) {
+        const atGainRates = Math.min(gain, taxable);
+        const below = taxable - atGainRates;
+        const other = calculateProgressive(state, status, below, ctx.inflation, creep);
+        const rowFactor = TAXData[state].INFLATION_INDEXED === false ? 1 : ctx.inflation;
+        const onGain = calculateProgressive(rule.rates[status] || rule.rates.SGL, status, atGainRates, rowFactor, creep, below);
+        return { total: other.total + onGain.total, marginal: other.marginal, limit: other.limit, nominalRate: other.nominalRate };
+    }
+    const result = calculateProgressive(state, status, taxable, ctx.inflation, creep);
+    const s = rule?.surtax;
+    if (s && gain > 0 && allowanceBasis(s.basis, ctx) > byStatusValue(s.over, status) * (s.indexed ? ctx.inflation : 1))
+        result.total += gain * s.rate * creep;
+    return result;
 }
 
 // Pure 3-tier SS taxability formula (statutory since 1984, brackets NOT inflation-indexed).
@@ -2312,6 +2552,24 @@ function nonSSIncomeForMAGI(status, magiTarget, totalSS) {
  * @returns {Object} Comprehensive tax calculation results.
  */
 function calculateTaxes(params = {}) {
+    if (!TAXData[params.state ?? 'CA']?.FEDERAL_TAX_DEDUCTION) return calculateTaxesPass(params, null);
+    // A state that deducts federal income tax needs the federal figure first, and the federal figure
+    // depends on the state tax through the SALT itemized deduction. So: price it with nothing
+    // deducted, then again with that federal tax, until the federal tax stops moving. A household
+    // taking the federal standard deduction is done on the second pass.
+    let result = calculateTaxesPass(params, { incomeTax: 0, niit: 0 });
+    for (let i = 0; i < 3; i++) {
+        const next = calculateTaxesPass(params, { incomeTax: result.federalOrdinaryTax + result.capitalGainsTax, niit: result.niitTax });
+        const settled = Math.abs(next.federalTax - result.federalTax) < 0.5;
+        result = next;
+        if (settled) break;
+    }
+    return result;
+}
+
+// One pass of calculateTaxes. `federalTaxPaid` is { incomeTax, niit } for a state with
+// FEDERAL_TAX_DEDUCTION, null for every other state.
+function calculateTaxesPass(params, federalTaxPaid) {
     const {
         IRMAAAnnualCost = 0,
         filingStatus = 'MFJ',
@@ -2404,7 +2662,13 @@ function calculateTaxes(params = {}) {
     // (Computed before finalizing federal deduction to enable SALT itemizing)
     // ========================================================================
     const stateData = TAXData[state];
-    const stateTaxableSS = totalSS * (stateData.SSTaxation || 0);
+    const magi = federalAGI + taxExemptInterest;
+    // What the state's rules read. stateAGI, the retirement exclusion and the tax before credits are
+    // filled in as they become known.
+    const stateCtx = { status, ages, inflation: stateFactor, federalAGI, stateAGI: 0, magi, retirementExclusion: 0, taxBeforeCredits: 0 };
+    const stateTaxableSS = stateData.SS_SUBTRACTION
+        ? stateTaxableBenefit(stateData.SS_SUBTRACTION, taxableSS, stateCtx)
+        : totalSS * (stateData.SSTaxation || 0);
 
     // State retirement-income exclusion (e.g. IL, PA fully exempt IRA/401k/pension distributions;
     // other states apply dollar caps, AGI-based phase-outs, or a post-tax credit — see
@@ -2417,42 +2681,52 @@ function calculateTaxes(params = {}) {
 
     // A state row with HSA_DEDUCTIBLE: false taxes HSA contributions; every other state deducts them.
     const stateHSADeduction = stateData.HSA_DEDUCTIBLE === false ? 0 : hsaContrib;
+    // The share of a long-term gain the state leaves out (CAPITAL_GAINS.exclude). Qualified dividends
+    // are not capital gains and get none of it.
+    const stateGainExcluded = (stateData.CAPITAL_GAINS?.exclude ?? 0) * Math.max(0, capGains);
+    const stateGain = capGains - stateGainExcluded;
     // Two state-only adjustments, both zero unless the caller supplies them: US-obligation interest
     // is in the income above and comes back out, and tax-exempt interest the state taxes goes in.
-    const stateAGI = earnedIncome - stateHSADeduction + stateTaxableSS + ordDivInterest + qualifiedDiv + capGains
+    const stateAGI = earnedIncome - stateHSADeduction + stateTaxableSS + ordDivInterest + qualifiedDiv + stateGain
                    - stateRetExcl - stateExemptInterest + stateTaxableExempt;
+    stateCtx.stateAGI = stateAGI;
+    stateCtx.retirementExclusion = stateRetExcl;
 
     // `std` is a number, 'FEDERAL' (the federal basic standard deduction) or 'FEDERAL_WITH_AGE' (that
     // plus the federal 65+ add-on, for a state whose taxable income starts from the federal figure).
     // A number indexes with inflation unless the state sets STD_INDEXED: false (a statutory amount);
     // the federal references always index, as the federal amounts do, and from the federal table's year.
     const rawStateStd = stateData[status].std;
-    const stateStdDeduction = rawStateStd === 'FEDERAL' ? federalStdBase * fedFactor
+    const stdFactor = stateData.STD_INDEXED === false ? 1 : stateFactor;
+    const tableStd = rawStateStd === 'FEDERAL' ? federalStdBase * fedFactor
         : rawStateStd === 'FEDERAL_WITH_AGE' ? (federalStdBase + federalAgeBump * nSeniors) * fedFactor
-        : rawStateStd * (stateData.STD_INDEXED === false ? 1 : stateFactor);
+        : rawStateStd * stdFactor;
+    const stateStdDeduction = stateData.STD_ADJUST
+        ? adjustStandardDeduction(stateData.STD_ADJUST, tableStd, stateCtx, stdFactor)
+        : tableStd;
 
-    // Personal exemptions and age add-ons (ALLOWANCES deduction rules, see evaluateAllowance). The
-    // context object is built only for a state that has rules: this runs on every call.
-    const magi = federalAGI + taxExemptInterest;
+    // Personal exemptions and age add-ons (ALLOWANCES deduction rules, see evaluateAllowance), and
+    // the deduction for federal income tax where the state has one.
     const allowanceRules = stateData.ALLOWANCES;
-    const allowanceCtx = allowanceRules && allowanceRules.length
-        ? { status, ages, inflation: stateFactor, federalAGI, stateAGI, magi, retirementExclusion: stateRetExcl, taxBeforeCredits: 0 }
+    const hasAllowances = !!(allowanceRules && allowanceRules.length);
+    const fedTaxDeduction = federalTaxPaid
+        ? evaluateFederalTaxDeduction(stateData.FEDERAL_TAX_DEDUCTION, federalTaxPaid, stateCtx)
         : null;
-    const stateExemptions = allowanceCtx ? sumAllowances(allowanceRules, 'deduction', allowanceCtx) : 0;
+    const stateFedTaxDeduction = fedTaxDeduction ? fedTaxDeduction.amount : 0;
+    const stateExemptions = (hasAllowances ? sumAllowances(allowanceRules, 'deduction', stateCtx) : 0) + stateFedTaxDeduction;
     const stateDeductions = stateStdDeduction + stateExemptions;
 
     const stateTaxableIncome = Math.max(0, stateAGI - stateDeductions);
-    const stateResult = calculateProgressive(state, status, stateTaxableIncome, stateFactor, stateRateCreep);
+    const stateResult = calculateStateTax(state, status, stateTaxableIncome, stateGain, stateCtx, stateRateCreep);
     const stateTax = stateResult.total;
-    const stateMarginalRate = stateResult.marginal;
 
     // Credits come off the tax the rates produced: the retirement-income credit (RETIREMENT_EXCLUSION
     // mode 'credit') and the ALLOWANCES credit rules. Together they stop at zero tax.
     const stateRetCredit = evaluateRetirementCredit(retExcl, { pensionIncome, iraIncome, magi });
     let stateAllowanceCredits = 0;
-    if (allowanceCtx) {
-        allowanceCtx.taxBeforeCredits = stateTax;
-        stateAllowanceCredits = sumAllowances(allowanceRules, 'credit', allowanceCtx);
+    if (hasAllowances) {
+        stateCtx.taxBeforeCredits = stateTax;
+        stateAllowanceCredits = sumAllowances(allowanceRules, 'credit', stateCtx);
     }
     const stateCredits = Math.min(stateTax, stateRetCredit + stateAllowanceCredits);
     const stateTaxFinal = stateTax - stateCredits;
@@ -2461,7 +2735,7 @@ function calculateTaxes(params = {}) {
     // the credits come off the ordinary part first, so the two always add up to the tax charged.
     // Must use the SAME creep as the total above.
     const stateOrdinaryBeforeCredits = calculateProgressive(
-        state, status, Math.max(0, stateAGI - capGains - stateDeductions), stateFactor, stateRateCreep).total;
+        state, status, Math.max(0, stateAGI - stateGain - stateDeductions), stateFactor, stateRateCreep).total;
     const stateOrdinaryTax = Math.max(0, stateOrdinaryBeforeCredits - stateCredits);
     const stateCapGainsTax = stateTaxFinal - stateOrdinaryTax;
 
@@ -2556,6 +2830,12 @@ function calculateTaxes(params = {}) {
 
     const federalTax = federalOrdinaryTax + federalCapGainsTax + niitTax;
 
+    // While federal tax is deducted in full, an extra dollar raises the deduction by its federal tax,
+    // so the state takes its rate on less than the whole dollar.
+    const stateMarginalRate = fedTaxDeduction && !fedTaxDeduction.capped
+        ? stateResult.marginal * (1 - federalMarginalRate)
+        : stateResult.marginal;
+
     // ========================================================================
     // STEP 10: Totals and return
     // ========================================================================
@@ -2604,7 +2884,8 @@ function calculateTaxes(params = {}) {
 
         federalStdDeduction: federalDeduction,
         stateStdDeduction,      // the standard deduction alone
-        stateExemptions,        // ALLOWANCES deductions; with stateStdDeduction, all that comes off before the rates
+        stateExemptions,        // every other deduction; with stateStdDeduction, all that comes off before the rates
+        stateFedTaxDeduction,   // the part of stateExemptions that is federal income tax
         stateCredits,           // every credit taken off the state tax; stateTax is after them
         useItemized,
         seniorDeduction,
@@ -2744,7 +3025,9 @@ if (typeof module !== 'undefined' && module.exports) {
         calculateTaxes, calcIRMAA, getIRMAATier, getIRMAATiers, netCapitalLosses, getIRMAATierTargetMAGI,
         getQCDLimit, isQCDEligible,
         calculateTaxableSocialSecurity, nonSSIncomeForMAGI, checkStateSources,
-        checkStateAllowances, evaluateAllowance, sumAllowances
+        checkStateAllowances, evaluateAllowance, sumAllowances,
+        surtaxRateAt, calculateTaxesPass, applyPhaseout, adjustStandardDeduction, stateTaxableBenefit,
+        evaluateFederalTaxDeduction, calculateStateTax
     };
 } else if (typeof window !== 'undefined') {
     // Same list, for the browser. The page itself does NOT need this - every name above is
@@ -2759,6 +3042,8 @@ if (typeof module !== 'undefined' && module.exports) {
         calculateTaxes, calcIRMAA, getIRMAATier, getIRMAATiers, netCapitalLosses, getIRMAATierTargetMAGI,
         getQCDLimit, isQCDEligible,
         calculateTaxableSocialSecurity, nonSSIncomeForMAGI, checkStateSources,
-        checkStateAllowances, evaluateAllowance, sumAllowances
+        checkStateAllowances, evaluateAllowance, sumAllowances,
+        surtaxRateAt, calculateTaxesPass, applyPhaseout, adjustStandardDeduction, stateTaxableBenefit,
+        evaluateFederalTaxDeduction, calculateStateTax
     };
 }

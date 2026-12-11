@@ -17,6 +17,25 @@ For what the tool does and how to use it, see [README.md](README.md).
 
 ---
 
+<a id="11.2058"></a>
+
+## 11.2058
+
+**State income tax is closer to the law in 11 states, with nothing new to enter.**  
+*Behavior change: a saved plan or shared link in one of these states gives a different answer. Figures
+are yearly, for a married couple both 68 drawing $100,000 from IRAs, plus Social Security and
+investment income.*
+
+- **Maryland and Indiana now charge county tax**, at a statewide average (3.12% and 1.71%): about
+  $3,900 and $2,200 more. Maryland's extra 2% on capital gains, for income over $350,000, applies too.
+- **Alabama and Oregon deduct your federal income tax**: about $900 and $800 less.
+- **Capital gains get their state tax break** in South Carolina, Wisconsin, North Dakota and Montana.
+- **Deductions shrink at higher incomes** in South Carolina, Wisconsin, Maine and Minnesota. This
+  South Carolina couple pays about $1,000 more, even with the capital gains break.
+- **Minnesota no longer taxes Social Security at modest incomes**: about $2,300 less on $40,000 of IRA
+  withdrawals.
+- **Arizona and Minnesota give their extra break at 65.**
+
 <a id="11.1d9d"></a>
 
 ## 11.1d9d

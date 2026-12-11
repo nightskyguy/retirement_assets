@@ -85,6 +85,188 @@ The plan bank is **19 households**, and #244 added none: correcting the IRMAA la
 built in `3c30911`. Measured with `plans.list()` on 2026-09-25, after the 2026-09-24 entry in
 `progress.md` said 20 and said the household had been restored. Both halves of that were wrong.
 
+## P142: fix the state taxes that can be fixed without asking the user anything new  *(2026-12-10, user-raised. BUILT 2026-12-11 as v11.2058 / planner v2.18, not committed)*
+
+**Built 2026-12-11.** All of `P142a`-`P142j`, as data in the state rows of `taxengine.js` read by four
+new general rules (`CAPITAL_GAINS`, `FEDERAL_TAX_DEDUCTION`, `SS_SUBTRACTION`, `STD_ADJUST`) plus two
+phase-out shapes (`range`, `tiers`); county averages are ordinary `SURTAXES` rows from $0
+(Maryland 3.12%, Indiana 1.71%). Still on secondary or prior-year sources, each marked so in its row:
+Maine's 2026 phase-out starting incomes, Alabama's and North Dakota's worksheets (2025 forms).
+Minnesota's alternate Social Security subtraction is not modeled.
+
+**What this is.** The Retirement Optimizer and the Income Tax Planner share one state tax table. In
+eleven states a rule is missing or ignored, so the state tax shown is too high or too low. This phase
+adds those rules. Everything is worked out from what the user already enters (state, ages, income
+by type). **No step adds an input box.**
+
+**User decisions, 2026-12-10:**
+
+- No additional inputs, by preference.
+- Maryland county tax: build in one average rate, weighted so that a high-income, high-population
+  county counts for more than a low-income, low-population one.
+- Ohio school district taxes and the many city taxes: reaching too far. Out of this phase; the city
+  question is asked separately in `P143`.
+- **All fixes are data driven. No code that is specific to a state, county or city.**
+
+### The rule every step follows
+
+Every rate, limit, income line and on/off switch goes in the state's own row in `TAXData` (the tax
+tables in `taxengine.js`). The code that applies them reads those fields and never asks which state it
+is. That is already true today, and TEST CASE 29d in `taxengine.tests.js` fails if a listed function
+compares against a state abbreviation. Every new function joins that list.
+
+| Steps | What it takes |
+|---|---|
+| `b`, `c` county averages | Data only: one surtax row per state, a rule type the engine already has |
+| `h` age 65+, `i` phase-outs | Data only: allowance rows. If a state's phase-out has a shape the tables cannot express, the shape is added as a general option any state can use |
+| `j` Nebraska | Text only |
+| `a`, `f` capital gains | **One new general rule type**, "how this state taxes capital gains": a share left out (SC, WI, ND), its own rates (MT), or an extra rate above an income line (MD). Replaces the `CAPITAL_GAINS` field nothing reads |
+| `d`, `e` federal tax paid | **One new general rule type**, "federal tax paid is deductible": whether investment income tax counts, the cap, the phase-out |
+| `g` Social Security | **One new general rule type**, "Social Security subtraction": the income line and how fast it fades |
+
+Three new rule types in all. A state added later uses them by adding data.
+
+### The work, in plain words
+
+| Step | State | What is wrong today | What we would change | State tax goes | New input? |
+|---|---|---|---|---|---|
+| `a` | Maryland | The 2% extra tax on capital gains for incomes over $350,000 is in the table but never charged (a bug) | Charge it | up | No |
+| `b` | Maryland | County income tax, which every resident pays, is missing | Add one weighted average county rate, about 3% | up | No |
+| `c` | Indiana | Same: county income tax is missing | Same method as Maryland | up | No |
+| `d` | Alabama | Federal income tax paid is deductible; the tool ignores that | Subtract the federal tax the tool already calculates | down | No |
+| `e` | Oregon | Same, but capped, and gone at higher incomes | Same code as Alabama, plus the cap | down | No |
+| `f` | South Carolina, Wisconsin, North Dakota, Montana | Long-term capital gains get a tax break; the tool taxes them in full | Leave out 44% / 30% / 40% of the gain; Montana charges lower rates on it | down | No |
+| `g` | Minnesota | Social Security is always taxed; moderate incomes actually pay no state tax on it | Do not tax it below the income limit | down | No |
+| `h` | Arizona, Minnesota | The extra break for age 65 and over is missing | Add it (ages are already entered) | down | No |
+| `i` | Maine, Wisconsin, South Carolina, Minnesota | The standard deduction should shrink at high incomes and does not | Shrink it | up | No |
+| `j` | Nebraska | The on-screen note describes an IRA exclusion that does not appear to exist | Correct the note | no change | No |
+
+Suggested order is the table's: Maryland first, since it holds the bug and the largest dollar error.
+
+### What it is worth, roughly
+
+Change in yearly state tax for a joint couple, both 68, tax year 2026. From a throwaway script that
+approximates each rule, not from an implementation. Modest = $45k Social Security + $40k IRA + $11k
+investment income; comfortable = $60k + $100k + $33k; large = $70k + $200k + $80k.
+
+| Step | Modest | Comfortable | Large |
+|---|---|---|---|
+| `b` Maryland county (at 3.02%) | +$1,100 | +$3,700 | +$8,200 |
+| `c` Indiana county (1.75% assumed) | +$800 | +$2,300 | +$4,800 |
+| `d` Alabama | -$135 | -$920 | -$2,700 |
+| `e` Oregon | -$240 | -$770 | $0 |
+| `f` South Carolina | $0 | -$460 | -$1,400 |
+| `f` Wisconsin | $0 | -$260 | -$950 |
+| `f` Montana | -$85 | -$310 | -$930 |
+| `f` North Dakota | $0 | -$160 | -$470 |
+| `g` Minnesota Social Security | -$2,200 | $0 | $0 |
+| `h` Arizona 65+ | -$105 | -$105 | -$105 |
+
+`a` is about $2,000 per $100,000 of gain, only above $350,000 of income. `h` for Minnesota and all of
+`i` are not measured.
+
+### Items
+
+- [x] `P142a` **Maryland capital gains surtax.** `TAXData.MD.CAPITAL_GAINS` is read by nothing:
+  `calculateTaxes` gives the same Maryland tax for $100k of gain as for $100k of IRA draw at $400k of
+  income. Confirm from the statute whether the 2% applies to the whole gain once income passes
+  $350,000, and which gains are exempt. Test: the two cases above differ by the surtax.
+- [x] `P142b` **Maryland county average.** Rate = sum over counties of (2026 county rate x county net
+  taxable income) / total net taxable income. Weighting by taxable income is population and income
+  together. Sanity figure: for tax year 2023 residents paid $7.19B of local tax on $238.2B of net
+  taxable income, 3.02% (read from a search summary of the Comptroller's `summary23.pdf`; confirm in
+  the PDF). County net taxable income is also tabulated by the Department of Legislative Services.
+  Anne Arundel and Frederick have graduated county rates, so use each one's effective rate.
+  Build: one `SURTAXES` row starting at $0, data only. Two things to check: `calculateProgressive`
+  adds a surtax to `total` and `marginal` but not to `nominalRate`, so find every reader of the state
+  nominal rate; and the comment there says every surtax line is above $1M, which stops being true.
+  The `NOTE` must say an average is used: too high for a low-rate county (Worcester, 2.25%), too low
+  for a 3.30% county.
+- [x] `P142c` **Indiana county average**, same method and same build. No published weighted figure was
+  found, so compute it from the Department of Revenue county rate chart and county income. County
+  rates run about 0.5% to 3%, so the average is further off for any one resident than Maryland's.
+- [x] `P142d` **Alabama federal tax deduction.** The 2025 Form 40 booklet's worksheet: federal tax
+  (Form 1040 line 22) plus net investment income tax, less refundable credits. No cap. The engine
+  computes state tax before federal tax (for SALT itemizing), so this needs a second state pass after
+  the federal figure, and care when the household itemizes. A data rule on the state row, no state
+  name in the code.
+- [x] `P142e` **Oregon.** Same rule with a cap and a phase-out: cap $8,750 for 2026 (a tax software
+  vendor's figure, confirm with Oregon DOR), phased out between $250k and $290k joint, $125k and
+  $145k single. Confirm whether net investment income tax counts.
+- [x] `P142f` **Capital gain breaks.** South Carolina 44% deduction, Wisconsin 30% exclusion, North
+  Dakota 40% exclusion, Montana 3.0% / 4.1% rates. Percentages come from aggregator sites and the
+  tool's own notes; confirm each. Qualified dividends should not get the break (confirm). The
+  `stateOrdinaryTax` / `stateCapGainsTax` split must follow. Covers `P118b` and `P118e` for these four.
+- [x] `P142g` **Minnesota Social Security subtraction.** Tax year 2025: full below $108,320 joint /
+  $84,490 single of income, losing 10% for each $4,000 above. Get the 2026 figures.
+- [x] `P142h` **Age 65+ breaks**, Arizona exemption (sources give $2,100 and $2,300, settle it) and
+  Minnesota's extra standard deduction. `ALLOWANCES` data only.
+- [x] `P142i` **High-income deduction phase-outs** for Maine, Wisconsin, South Carolina, Minnesota.
+  Alabama's sliding deduction already uses the mechanism; only the figures are needed.
+- [x] `P142j` **Nebraska note.** Secondary sources show no IRA/401(k) exclusion, only military pay and
+  Social Security. Confirm against the Form 1040N instructions, then remove the claim.
+
+**Done means, for each step:** the rule checked against the state's own form before coding and
+recorded in the row's source; a test with a hand-computed figure; the state `NOTE` and the README
+Limitations list updated; test counts reconciled (`TestTiers.EXPECTED`, `.githooks/README.md`). One
+changelog entry for the whole run, saying that saved plans in the affected states will show different
+numbers.
+
+### Not doing
+
+**Would need a new input, so left out:**
+
+| What | Input it would need |
+|---|---|
+| A user's own county or city rate | a local tax rate box |
+| Government and military pension breaks (MA, NY, NC, AZ) | "is this a government pension?" |
+| Wisconsin's 60% break on farm assets | "is this a farm asset?" |
+| California renter's credit | "do you rent?" |
+
+**Reaching too far (user, 2026-12-10):** Ohio school districts, New York City and Yonkers, Michigan
+cities, Portland, Iowa school surtaxes, Philadelphia. Whether one checkbox could cover the city ones
+is `P143`.
+
+**Little to gain:** Connecticut's Social Security income limit ($0 change in all three households),
+Georgia's exclusion on investment income ($150 at most in them), Connecticut and New York high-income
+recapture, Washington's capital gains tax (very large gains only, stays at `P118c`), Pennsylvania tax
+forgiveness, Mississippi's two-earner band.
+
+**Separate job:** the 13 states not modeled at all, `P121`.
+
+## P143: would one checkbox, "I live in a city with local income tax", estimate city taxes well enough?  *(2026-12-10, user-raised. PRIORITY UNASSIGNED. A QUESTION TO ANSWER, THEN DECIDE. NOT STARTED)*
+
+Separate from `P142` because it adds an input.
+
+**The idea.** One checkbox, shown only when the chosen state's row has a local tax entry. The
+checkbox's wording, the rates and which income they reach all come from that row, so the code names no
+city. Unchecked by default, so no existing plan changes.
+
+**Early read.** From the figures the tool's own state notes already carry. Nothing here is checked
+against a city's own source or measured.
+
+| State | What the box would say | What the local tax reaches | How good one box would be |
+|---|---|---|---|
+| New York | "I live in New York City" | all taxable income, about 3.08% to 3.88% | **Good.** One city with its own brackets, so it can be close to exact. Yonkers works differently and would stay out |
+| Oregon | "I live in the Portland area" | income over $125k single / $200k joint: 1%, plus 1.5% to 3% | **Good** in Multnomah County. The rest of the metro pays only the 1%, so it would be too high there |
+| Pennsylvania | "I live in Philadelphia" | dividends and some interest, about 3.75% | **Good** on rate. Slightly high, since the tool cannot tell exempt bank interest from other interest |
+| Michigan | "I live in a city with income tax" | interest, dividends and gains only | **Rough.** Detroit is 2.4%, most others about 1%. Little money either way |
+| Ohio | does not fit | a school district tax, not a city one, 0.25% to 2% | **Poor.** City taxes there do not reach retirement or investment income |
+| Iowa | does not fit | a school district surtax, up to about 20% of the state tax | **Poor.** Not a city tax, and most districts have it |
+
+So the likely answer: yes where the box can name one place (New York City, Portland, Philadelphia),
+rough for Michigan, no for Ohio and Iowa. The money is mostly New York City: about $2,900 a year for
+the comfortable couple in `P142`'s table and $8,500 for the large one (3.8% assumed).
+
+### Items
+
+- [ ] `P143a` Confirm each rate, income line and taxed income against the city's own source.
+- [ ] `P143b` Measure how far off one box is in each state: the box's estimate against the true tax in
+  the places it would cover, for `P142`'s three households.
+- [ ] `P143c` User decides: build it, for which states, or drop it.
+- [ ] `P143d` If built: a local tax entry in the state row (wording, rates, which income, source), read
+  generically; the checkbox in both tools; saved with a plan and in share links.
+
 ## P141: store the solved rails with a saved plan, so a load does not solve again  *(2026-11-26, user-raised. PRIORITY UNASSIGNED. PROPOSAL, NOT STARTED; follows PR #267)*
 
 **Where this came from.** A saved plan using the risk-based spend rule (`spendRule: 'rbg'`) loaded with
@@ -1407,6 +1589,9 @@ withdrawals are exempt by statute, so the exposure is exactly the account this t
 **`P118a` is DONE** - all five carry a `NOTE` beside the state selector and a README limitation, as
 of v11.17f4. What remains is modeling, and it is worth knowing the cost before committing to it.
 
+**2026-12-10:** South Carolina, Wisconsin, North Dakota and Montana are planned as `P142f`.
+Washington (`P118c`) and the sweep (`P118d`) stay here.
+
 ### Items
 
 - [x] `P118a` Caveats in the five `NOTE` fields and the README Limitations list. **SHIPPED v11.17f4.**
@@ -1416,6 +1601,10 @@ of v11.17f4. What remains is modeling, and it is worth knowing the cost before c
 - [ ] `P118e` Tests pinning each of the five against a hand-computed figure, and a guard that a state with no `capGains` descriptor still taxes gains at the ordinary rate.
 
 ## P119: local income taxes reach a retiree's investment income and are not modeled  *(NEW 2026-09-11, user-raised, O3)*
+
+**SUPERSEDED 2026-12-10 by `P142b`/`P142c`.** The user now prefers no new input: Maryland (and
+Indiana) get a built-in weighted average rate, and Ohio and city taxes are out of scope. The input
+box proposed below is not scheduled. A single city checkbox, a narrower idea, is asked about in `P143`.
 
 Ten modeled states already carry a `NOTE` saying their local income taxes are excluded and that
 total tax is therefore **understated**: Maryland (every county, 2.25-3.3%), Indiana (all 92

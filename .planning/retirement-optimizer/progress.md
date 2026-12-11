@@ -6048,7 +6048,7 @@ CRLF and measured (no lone LF). Nothing committed.
 
 ## Session: 2026-12-11 (worktree serene-wozniak-018127) - P142 state tax fixes built
 
-v11.2058, Income Tax Planner v2.18. Not committed.
+v11.2058, Income Tax Planner v2.18. Commit 64392bf.
 
 - Eleven states change: MD, IN (county average), AL, OR (federal tax deducted), SC, WI, ND, MT
   (capital gains), MN (Social Security, age 65+, phase-out), AZ (age 65+), ME (phase-outs). SC and WI

@@ -85,7 +85,7 @@ The plan bank is **19 households**, and #244 added none: correcting the IRMAA la
 built in `3c30911`. Measured with `plans.list()` on 2026-09-25, after the 2026-09-24 entry in
 `progress.md` said 20 and said the household had been restored. Both halves of that were wrong.
 
-## P142: fix the state taxes that can be fixed without asking the user anything new  *(2026-12-10, user-raised. BUILT 2026-12-11 as v11.2058 / planner v2.18, not committed)*
+## P142: fix the state taxes that can be fixed without asking the user anything new  *(2026-12-10, user-raised. BUILT 2026-12-11 as v11.2058 / planner v2.18, commit 64392bf)*
 
 **Built 2026-12-11.** All of `P142a`-`P142j`, as data in the state rows of `taxengine.js` read by four
 new general rules (`CAPITAL_GAINS`, `FEDERAL_TAX_DEDUCTION`, `SS_SUBTRACTION`, `STD_ADJUST`) plus two

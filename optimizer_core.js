@@ -1045,7 +1045,7 @@ function nominalRateAtLimit(entity, status, limit, inflation, rateCreep = 1) {
     if (!(limit > 0)) return 0;
     if (!isFinite(limit)) {
         const brks = entityBrackets(entity, status, inflation);
-        return (brks[brks.length - 1]?.r ?? 0) * rateCreep;
+        return ((brks[brks.length - 1]?.r ?? 0) + surtaxRateAt(entity, status, limit, inflation)) * rateCreep;
     }
     return calculateProgressive(entity, status, limit, inflation, rateCreep).cumulative / limit;
 }

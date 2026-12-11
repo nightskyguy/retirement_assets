@@ -25,7 +25,7 @@
 <!-- The Send feedback dialog. NOT deferred: it records page errors from here on, so it has to load
      before the scripts below. It builds nothing until FeedbackWidget.open(). -->
 <script src="../feedback.js?v=11195c"></script>
-<title>Income Tax Planner · 2026+ · v2.17</title>
+<title>Income Tax Planner · 2026+ · v2.18</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <script>
   // Global Chart.js tooltip defaults, set once so the chart config only says what differs.
@@ -312,14 +312,14 @@
 <script src="../displayhelpers.js"></script>
 <script src="../sharepanel.js?v=1118e3"></script>
 <script src="../savedplans.js?v=111efb"></script>
-<script src="../taxengine.js?v=111efa"></script>
+<script src="../taxengine.js?v=112058"></script>
 <script src="../medicare_costs.js?v=111917"></script>
 <script src="../taxcalc_core.js?v=111fa7"></script>
-<script src="../taxengine.tests.js?v=111fa7"></script>
+<script src="../taxengine.tests.js?v=112058"></script>
 </head>
 <body>
 <header>
-  <h1>Income Tax Planner<span class="ver">v2.17</span></h1>
+  <h1>Income Tax Planner<span class="ver">v2.18</span></h1>
   <p>Federal + State · Capital Gains · IRMAA · SS torpedo · <span id="hdr-years">2026–2035</span> with inflation</p>
   <div class="hdr-actions">
     <strong id="testsFailed" title="Unit tests status">🟢</strong>
@@ -2815,7 +2815,7 @@ function applyParams(get, { complete = false } = {}) {
 <div class="modal-bg" id="modal-bg" onclick="if(event.target===this)closeModal()">
   <div class="modal-box">
     <div class="modal-hdr">
-      <h2>Income Tax Planner v2.17 — How to Use</h2>
+      <h2>Income Tax Planner v2.18 — How to Use</h2>
       <button class="modal-close" onclick="closeModal()">&#x2715;</button>
     </div>
 
@@ -2826,6 +2826,12 @@ function applyParams(get, { complete = false } = {}) {
     <details class="modal-section">
       <summary>Change Log</summary>
       <dl class="modal-kv">
+        <dt>v2.18</dt>
+        <dd><ul>
+          <li>State income tax is closer to the law in 11 states. Maryland and Indiana now include county tax at a statewide average, and Alabama and Oregon deduct your federal income tax.</li>
+          <li>South Carolina, Wisconsin, North Dakota and Montana give capital gains their tax break. Deductions shrink at higher incomes in South Carolina, Wisconsin, Maine and Minnesota.</li>
+          <li>Minnesota no longer taxes Social Security at modest incomes, and Arizona and Minnesota add their break at 65. <a href="https://tools.netcitizen.us/optimizer_changelog.html#11.2058" target="_blank" rel="noopener">Details</a> are in the Optimizer changelog, which shares this tax engine.</li>
+        </ul></dd>
         <dt>v2.17</dt>
         <dd><ul>
           <li>The Fed Marginal line, and the Total incl. IRMAA line where it applies, now start at their true values at the left edge of the View.</li>

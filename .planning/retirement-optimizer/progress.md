@@ -6045,3 +6045,15 @@ architecture and markdown checks clean, planner badge 97 of 97. Tokens `111efb` 
 `taxengine.tests.js`, `optimizer_tests.js` and the tier-2 loader; `savedplans.js` new at `111efb`.
 One slip on the way: a stray `sed -i` rewrote ARCHITECTURE.md to LF in the working copy; restored to
 CRLF and measured (no lone LF). Nothing committed.
+
+## Session: 2026-12-11 (worktree serene-wozniak-018127) - P142 state tax fixes built
+
+v11.2058, Income Tax Planner v2.18. Commit 64392bf.
+
+- Eleven states change: MD, IN (county average), AL, OR (federal tax deducted), SC, WI, ND, MT
+  (capital gains), MN (Social Security, age 65+, phase-out), AZ (age 65+), ME (phase-outs). SC and WI
+  also gained deduction phase-outs. Nebraska's note no longer claims an IRA exclusion (77-2716 has none).
+- Rules checked against official text before coding; the doc for each is in the row's `source`.
+- Suites: optimizer_core 549, taxengine 109 (+8), taxPaymentPlanner 62, doclinks 15, feedback 50.
+  Page suite and in-browser `?runtests` green.
+- `P143` (one city-tax checkbox) not started.

@@ -31,7 +31,7 @@
          body script runs, so the version must be hardcoded here - do not let JS set it. The
          Version stat in the Summary Header reads it back out of this tag at runtime instead of
          duplicating the number a third time. -->
-    <title>Retirement Optimizer 11.1d9d</title>
+    <title>Retirement Optimizer 11.2058</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
         // Global Chart.js tooltip defaults - applied to every chart so individual
@@ -79,15 +79,15 @@
     .share-panel .share-status { font-family:monospace; font-size:10px; color:#1a7a1a; margin-top:.35rem; min-height:14px; }
 	</style>
 	<base target="_blank">	
-	<script src="taxengine.js?v=111efa"></script>
+	<script src="taxengine.js?v=112058"></script>
 	<script src="medicare_costs.js?v=111917"></script>
-	<script src="optimizer_core.js?v=111efa"></script>
+	<script src="optimizer_core.js?v=112058"></script>
 	<!-- These tokens are cache-busters and move with the FILE, not with the release. They run
 	     ahead of the <title> whenever a change gives an ungated user nothing to see or feel: no
 	     changelog entry, and therefore no new release to name. The <title> and the first changelog
 	     <li> stay matched to each other, which is the rule the maintenance note further down states. -->
 	<script src="optimizer_ui.js?v=111f07"></script>
-	<script src="optimizer_tests.js?v=111fa7"></script>
+	<script src="optimizer_tests.js?v=112058"></script>
 </head>
 <body>
 
@@ -1169,6 +1169,16 @@
 				     entries short is what keeps the banner short. -->
 
 				<ul id="changelog-list">
+				<li data-flag="behavior"><b>11.2058</b>
+					<strong>State income tax is closer to the law in 11 states, with nothing new to enter.</strong>
+					<ul style="margin:4px 0 0 0;padding-left:18px;">
+					<li>Maryland and Indiana now charge county tax at a statewide average: about $3,900 and $2,200 a year more for a married couple both 68 drawing $100,000 from IRAs.</li>
+					<li>Alabama and Oregon now deduct your federal income tax: about $900 and $800 a year less for the same couple.</li>
+					<li>South Carolina, Wisconsin, North Dakota and Montana give capital gains their tax break.</li>
+					<li>Deductions shrink at higher incomes in South Carolina, Wisconsin, Maine and Minnesota; Minnesota no longer taxes Social Security at modest incomes; Arizona and Minnesota add their break at 65.</li>
+					</ul>
+					<a href="optimizer_changelog.md#11.2058" target="_blank" rel="noopener">Details</a>
+				</li>
 				<li data-flag="behavior"><b>11.1d9d</b>
 					<strong>State income tax now applies each state's personal exemptions, credits and age-65 add-ons, on its 2026 tables.</strong>
 					<ul style="margin:4px 0 0 0;padding-left:18px;">
@@ -1212,13 +1222,6 @@
 					<li>The Import/Export tab is now called Save/Load and the Documentation tab is not called INFO.</li>
 					</ul>
 					<a href="optimizer_changelog.md#11.198b" target="_blank" rel="noopener">Details</a>
-				</li>
-				<li data-flag="behavior"><b>11.1933</b>
-					<strong>Four state tax tables were charging too much, and are corrected.</strong>
-					<ul style="margin:4px 0 0 0;padding-left:18px;">
-					<li>North Dakota, Nebraska, South Carolina and Georgia were each charging too much state tax and now match what the state publishes for 2026: North Dakota has a 0% band the table did not carry, South Carolina rewrote its tax for 2026, Nebraska is graduated rather than flat 4.55%, and Georgia's larger standard deduction starts this year. On a couple drawing $120,000 a year, state tax falls 91% in North Dakota, 25% in South Carolina and 13% in Nebraska.</li>
-					</ul>
-					<a href="optimizer_changelog.md#11.1933" target="_blank" rel="noopener">Details</a>
 				</li>
 				</ul>
 				<script>
@@ -1888,7 +1891,7 @@ if (typeof MONTE_DEMO === 'undefined' || !MONTE_DEMO) applyTabFromUrl?.();
     // Bump with the suites, not with the page: these seven are fetched by URL, so a stale token
     // serves a cached copy of a test file that has since changed and the badge reports on code that
     // is no longer on disk.
-    const V = '?v=111fa7';
+    const V = '?v=112058';
     // sweep_golden.js is a fixture optimizer_core.tests.js requires; taxPaymentPlanner.js is the
     // engine its suite covers and the optimizer page does not otherwise load it.
     const SCRIPTS = ['sweep_golden.js', 'taxPaymentPlanner.js', 'optimizer_core.tests.js',

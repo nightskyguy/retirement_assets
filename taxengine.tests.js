@@ -1306,14 +1306,16 @@ test('calculateProgressive: the TEST entity, invalid entities, and which states 
 
 		const result = calculateTaxes({
 			filingStatus: 'SGL', ages: [70],
-			earnedIncome: 31500, pensionIncome: 20000, iraIncome: 10000,
+			earnedIncome: 41500, pensionIncome: 20000, iraIncome: 10000,
 			totalSS: 0, ordDivInterest: 0, qualifiedDiv: 0, capGains: 0,
 			taxExemptInterest: 0, hsaContrib: 0, inflation: 1.0, state: 'AL'
 		});
 		// stateRetExcl = 20000 (pension, full) + min(10000,6000) (IRA, capped at 65+) = 26000
-		// stateAGI = 31500 - 26000 = 5500; the 3,000 standard deduction and 1,500 exemption -> taxable 1000
-		assertEqual(result.stateAGI, 5500, 'AL stateAGI: pension fully excluded, IRA capped at $6,000');
-		assertEqual(result.stateTax, 30, 'AL state tax on the remaining $1,000 taxable (2%*500 + 4%*500)');
+		// stateAGI = 41500 - 26000 = 15500. Federal tax on 41500 - 18150 = 23350 is 1240 + 1314 = 2554.
+		// Taxable = 15500 - 3000 standard - 1500 exemption - 2554 federal tax = 8446.
+		assertEqual(result.stateAGI, 15500, 'AL stateAGI: pension fully excluded, IRA capped at $6,000');
+		assertEqual(result.stateFedTaxDeduction, 2554, 'AL deducts the federal tax');
+		assertEqual(result.stateTax, 382.30, 'AL state tax on $8,446 (2% of 500, 4% of 2,500, 5% of 5,446)');
 	});
 
 	// ============================================================================
@@ -1631,12 +1633,14 @@ test('calculateProgressive: the TEST entity, invalid entities, and which states 
 
 		// Maryland, Tax Rate Schedules I and II: the joint schedule is NOT the single one, and every
 		// band is a real band (the 6.25% rate was once a band one dollar wide).
-		assertEqual(rate('MD', 'MFJ', 140000), 0.0475, 'MD joint: 4.75% runs to 150,000');
-		assertEqual(rate('MD', 'MFJ', 200000), 0.0525, 'MD joint: 5.25% from 175,000 to 225,000');
-		assertEqual(rate('MD', 'MFJ', 280000), 0.055, 'MD joint: 5.5% from 225,000 to 300,000');
-		assertEqual(rate('MD', 'MFJ', 900000), 0.0625, 'MD joint: 6.25% from 600,000 to 1,200,000');
-		assertEqual(rate('MD', 'SGL', 700000), 0.0625, 'MD single: 6.25% from 500,000 to 1,000,000');
-		assertEqual(rate('MD', 'SGL', 1100000), 0.065, 'MD single: 6.5% above 1,000,000');
+		// The county rate rides on every band as a surtax; these are the state's own rates beneath it.
+		const md = (status, x) => Math.round((rate('MD', status, x) - TAXData.MD.SURTAXES[0].rate) * 1e6) / 1e6;
+		assertEqual(md('MFJ', 140000), 0.0475, 'MD joint: 4.75% runs to 150,000');
+		assertEqual(md('MFJ', 200000), 0.0525, 'MD joint: 5.25% from 175,000 to 225,000');
+		assertEqual(md('MFJ', 280000), 0.055, 'MD joint: 5.5% from 225,000 to 300,000');
+		assertEqual(md('MFJ', 900000), 0.0625, 'MD joint: 6.25% from 600,000 to 1,200,000');
+		assertEqual(md('SGL', 700000), 0.0625, 'MD single: 6.25% from 500,000 to 1,000,000');
+		assertEqual(md('SGL', 1100000), 0.065, 'MD single: 6.5% above 1,000,000');
 		assertEqual([TAXData.MD.MFJ.std, TAXData.MD.SGL.std], [6800, 3400], 'MD 2026 standard deduction');
 
 		// Oregon, withholding formulas 150-206-436 (Rev. 12-31-25), which carry the 2026 schedule.
@@ -1862,7 +1866,9 @@ test('calculateProgressive: the TEST entity, invalid entities, and which states 
 		// against a state abbreviation in that code is what this repo has ruled out.
 		const compares = /(===?|!==?)\s*['"][A-Z]{2}['"]|['"][A-Z]{2}['"]\s*(===?|!==?)|case\s+['"][A-Z]{2}['"]/;
 		assertEqual(compares.test("if (state === 'CA') x = 1;"), true, 'the guard recognizes a state comparison');
-		for (const name of ['calculateTaxes', 'calculateProgressive', 'evaluateAllowance', 'sumAllowances',
+		for (const name of ['calculateTaxes', 'calculateTaxesPass', 'calculateProgressive', 'surtaxRateAt',
+		                    'evaluateAllowance', 'sumAllowances', 'applyPhaseout', 'adjustStandardDeduction',
+		                    'stateTaxableBenefit', 'evaluateFederalTaxDeduction', 'calculateStateTax',
 		                    'checkStateAllowances', 'checkStateSources'])
 			assertEqual(compares.test(String(_engine()[name])), false, `${name} compares against a state abbreviation`);
 	});
@@ -1882,8 +1888,10 @@ test('calculateProgressive: the TEST entity, invalid entities, and which states 
 				if (!(r.stateCredits >= 0 && r.stateCredits <= r.stateTax + r.stateCredits + 1e-9)) throw new Error(`${at}: credits ${r.stateCredits} out of range`);
 				if (Math.abs(r.stateOrdinaryTax + r.stateCapGainsTax - r.stateTax) > 1e-6) throw new Error(`${at}: ordinary + gains != state tax`);
 				if (r.stateOrdinaryTax < -1e-9 || r.stateCapGainsTax < -1e-9) throw new Error(`${at}: a negative part of the state tax`);
-				if (r.stateExemptions > prevExempt + 1e-9) throw new Error(`${at}: exemptions rose with income (${prevExempt} -> ${r.stateExemptions})`);
-				prevExempt = r.stateExemptions;
+				// A deduction for federal tax grows with income by design; every other one only shrinks.
+				const exempt = r.stateExemptions - r.stateFedTaxDeduction;
+				if (exempt > prevExempt + 1e-9) throw new Error(`${at}: exemptions rose with income (${prevExempt} -> ${exempt})`);
+				prevExempt = exempt;
 				if (r.useItemized) {
 					const cap = r.federalStdDeduction - r.seniorDeduction;
 					if (cap > r.stateTax + 8000 + 1e-6) throw new Error(`${at}: SALT deducts more than the state tax after credits plus property tax`);
@@ -2096,6 +2104,89 @@ test('calculateProgressive: the TEST entity, invalid entities, and which states 
 		throwsA(TypeError, () => E.findLimitByRate('FEDERAL', 'SGL', 0.22, '1.02'), 'a factor given as a string');
 		throwsA(TypeError, () => E.calculateProgressive([{ l: Infinity, r: 0.1 }], 'SGL', 1000, E.taxIndexAtRate(A, 0.02)),
 			'an index handed to a bare bracket array');
+	});
+
+	// ── TEST CASE 35: the state rules beyond brackets and allowances, one hand-worked figure each ─
+	// Every call is at inflation 1, so the figures are the tables' own.
+	const st35 = (state, over) => calculateTaxes(Object.assign({ filingStatus: 'MFJ', ages: [50, 50], inflation: 1, state, taxYear: 2026 }, over));
+
+	test('TEST CASE 35: Maryland charges 2% more on the whole gain once federal AGI passes $350,000', () => {
+		const wages = st35('MD', { earnedIncome: 400000 });
+		const gain = st35('MD', { earnedIncome: 300000, capGains: 100000 });
+		assertEqual(gain.stateTax - wages.stateTax, 2000, '$100,000 of gain in place of IRA income costs 2% of it');
+		assertEqual(gain.stateCapGainsTax + gain.stateOrdinaryTax, gain.stateTax, 'the split still adds up');
+		const under = st35('MD', { earnedIncome: 240000, capGains: 100000 });
+		assertEqual(under.stateTax, st35('MD', { earnedIncome: 340000 }).stateTax, 'nothing extra below $350,000');
+	});
+
+	test('TEST CASE 35b: Maryland and Indiana add an average county rate to all taxable income', () => {
+		// Indiana, single, 40: 50,000 - 1,000 exemption = 49,000 at 2.95% state + 1.71% county.
+		const r = st35('IN', { filingStatus: 'SGL', ages: [40], earnedIncome: 50000 });
+		assertEqual(r.stateTax, 49000 * (0.0295 + 0.0171), 'IN state plus county');
+		assertEqual(r.stateMarginalRate, 0.0466, 'and the marginal rate carries both');
+		const m = st35('MD', { earnedIncome: 120000 });
+		const brackets = calculateProgressive(TAXData.MD.MFJ.brackets, 'MFJ', m.stateTaxableIncome, 1).total;
+		assertEqual(m.stateTax, brackets + 0.0312 * m.stateTaxableIncome, 'MD brackets plus 3.12% county');
+		assertEqual(_engine().findUpperLimitByAmount('IN', 'SGL', 49000).rate, 0.0171, 'the rate lookup sees the county rate too');
+	});
+
+	test('TEST CASE 35c: Alabama deducts all federal income tax, NIIT included, and agrees with itself when itemizing', () => {
+		// Net investment income tax: 3.8% of the 100,000 gain, all of it over the 250,000 line.
+		const r = st35('AL', { earnedIncome: 300000, capGains: 100000, saltHigh: true, propTax: 30000 });
+		assertEqual(r.niitTax, 3800, 'NIIT is charged');
+		assertEqual(r.useItemized, true, 'this household itemizes, so its federal tax depends on its state tax');
+		if (Math.abs(r.stateFedTaxDeduction - r.federalTax) > 0.5) throw new Error(`deducted ${r.stateFedTaxDeduction}, paid ${r.federalTax}`);
+		assertEqual(r.stateMarginalRate, 0.05 * (1 - r.federalMarginalRate), 'a dollar of income also raises the deduction');
+	});
+
+	test('TEST CASE 35d: Oregon deducts federal tax up to a limit that steps down to zero with income', () => {
+		const at = agi => st35('OR', { earnedIncome: agi }).stateFedTaxDeduction;
+		assertEqual([at(150000), at(249000), at(255000), at(265000), at(289000), at(295000)], [8750, 8750, 7000, 5250, 1750, 0],
+			'joint: the full limit under 250,000, a fifth less each 10,000, nothing from 290,000');
+		const small = st35('OR', { filingStatus: 'SGL', ages: [50], earnedIncome: 40000 });
+		assertEqual(small.stateFedTaxDeduction, small.federalTax, 'under the limit, the deduction is the tax');
+		const invest = st35('OR', { filingStatus: 'SGL', ages: [50], earnedIncome: 20000, ordDivInterest: 10000 });
+		assertEqual(invest.stateFedTaxDeduction, invest.federalOrdinaryTax + invest.capitalGainsTax, 'NIIT does not count');
+	});
+
+	test('TEST CASE 35e: South Carolina, Wisconsin and North Dakota leave part of a long-term gain out; dividends get nothing', () => {
+		for (const [state, share] of [['SC', 0.44], ['WI', 0.30], ['ND', 0.40]]) {
+			const gain = st35(state, { earnedIncome: 50000, capGains: 10000 });
+			assertEqual(gain.stateAGI, 60000 - 10000 * share, `${state}: ${share * 100}% of the gain is left out`);
+			assertEqual(st35(state, { earnedIncome: 50000, qualifiedDiv: 10000 }).stateAGI, 60000, `${state}: a qualified dividend is not a gain`);
+			assertEqual(st35(state, { earnedIncome: 50000, capGains: -3000 }).stateAGI, 47000, `${state}: a loss is not shrunk`);
+		}
+	});
+
+	test('TEST CASE 35f: Montana taxes a long-term gain at 3.0% and 4.1%, stacked on the other income', () => {
+		// Joint, under 65: 92,200 - 32,200 = 60,000 ordinary, then 50,000 of gain on top.
+		// Gain: 35,000 up to the 95,000 line at 3.0%, 15,000 above it at 4.1%.
+		const r = st35('MT', { earnedIncome: 92200, capGains: 50000 });
+		assertEqual(r.stateOrdinaryTax, 60000 * 0.047, 'the other income at 4.7%');
+		assertEqual(r.stateCapGainsTax, 35000 * 0.03 + 15000 * 0.041, 'the gain at its own rates');
+	});
+
+	test('TEST CASE 35g: Minnesota takes Social Security out below $110,780 and gives it back 10% per $4,000', () => {
+		const low = st35('MN', { ages: [70, 70], earnedIncome: 40000, totalSS: 40000 });
+		assertEqual(low.stateAGI, 40000, 'none of the benefit is taxed');
+		// 85% of the benefit (34,000) is federally taxable; AGI 130,780 is 20,000 over: five steps.
+		const mid = st35('MN', { ages: [70, 70], earnedIncome: 96780, totalSS: 40000 });
+		assertEqual(mid.AGI, 130780, 'federal AGI');
+		assertEqual(mid.stateAGI, 96780 + 17000, 'half of the taxable benefit comes back');
+		const high = st35('MN', { ages: [70, 70], earnedIncome: 200000, totalSS: 40000 });
+		assertEqual(high.stateAGI, 200000 + 34000, 'all of it, never more than the federally taxable part');
+	});
+
+	test('TEST CASE 35h: the age 65+ breaks, and the deductions that shrink with income', () => {
+		assertEqual(st35('AZ', { ages: [66, 67], earnedIncome: 80000 }).stateExemptions, 4200, 'AZ: 2,100 each');
+		assertEqual(st35('MN', { ages: [66, 66], earnedIncome: 80000 }).stateStdDeduction, 33800, 'MN: 30,600 + 1,600 each');
+		const std = (state, agi) => st35(state, { earnedIncome: agi }).stateStdDeduction;
+		assertEqual([std('ME', 204550), std('ME', 279550), std('ME', 354550)], [31400, 15700, 0], 'ME: gone over 150,000');
+		assertEqual(st35('ME', { earnedIncome: 471650 }).stateExemptions, 5300, 'ME exemption: half gone 62,500 past 409,150');
+		assertEqual([std('SC', 80000), std('SC', 135000), std('SC', 190000)], [30000, 15000, 0], 'SC: gone at 190,000');
+		assertEqual([std('WI', 29040), std('WI', 79040), std('WI', 200000)], [25840, 25840 - 9889, 0], 'WI: 19.778% of each dollar');
+		// 3% of 93,400 plus 10% of 6,600 = 3,462; and the loss stops at 80%.
+		assertEqual([std('MN', 244400), std('MN', 344400), std('MN', 1000000)], [30600, 27138, 6120], 'MN: 3%, then 10%, floor 20%');
 	});
 
 // ── Runner ───────────────────────────────────────────────────────────────────────────────────

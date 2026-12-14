@@ -87,6 +87,13 @@ A California resident built these with [Google gemini](https://gemini.google.com
     - [How Reliable Is the Break-Even Tax Rate?](#how-reliable-is-the-break-even-tax-rate)
 - [Frequently Asked Questions](#frequently-asked-questions)
   - [Is It a Fool's Errand to Make Multi-Decade Projections?](#is-it-a-fools-errand-to-make-multi-decade-projections)
+  - [Is AI Safe for Planning Retirement?](#is-ai-safe-for-planning-retirement)
+    - [Is it safe to tell an AI my personal details?](#is-it-safe-to-tell-an-ai-my-personal-details)
+    - [Is AI really bad at math?](#is-ai-really-bad-at-math)
+    - [Will I get bad advice?](#will-i-get-bad-advice)
+    - [How do I know the approach is best for me?](#how-do-i-know-the-approach-is-best-for-me)
+    - [Is AI up to date on taxes and research?](#is-ai-up-to-date-on-taxes-and-research)
+    - [Does the way I ask change the answer?](#does-the-way-i-ask-change-the-answer)
   - [How does Cash Reserve work with dividends?](#how-does-cash-reserve-work-with-dividends)
   - [When might Cash Reserve be depleted?](#when-might-cash-reserve-be-depleted)
   - [Where is cash interest routed?](#where-is-cash-interest-routed)
@@ -256,9 +263,7 @@ URL parameter, two experimental features gated a notch deeper, and a few real in
 local tax for the SALT test among them - that can only be set through a link. They are all listed in
 [ExperimentalFeatures.md](https://github.com/nightskyguy/retirement_assets/blob/main/ExperimentalFeatures.md).
 
-+ Better organize the Annual Details tables. There are just too many columns to easily navigate.
-+ Allow exporting of the Annual Details table(s). 
-+ **State standard deduction accuracy:** States that use the Federal standard deduction (AZ, CO, IA, ME, MN, MS, ND, SC) now reference it directly so the deduction updates automatically when the Federal value changes. States with *fixed* standard deductions that are **not** indexed to inflation (AL, MT, OH) are incorrectly inflated by the engine each year - this overstates the deduction and slightly understates future taxes for those state residents. A future fix will properly handle those (and any future similar) states.
++ Export the Annual Details table to a file. Today you can select cells, copy them, and paste them into a spreadsheet.
 
 #### Recent Fixes / Improvements
 + **The synthetic Monte Carlo now models inflation as something that varies, and offers a second synthetic model.** Inflation used to be a single rate repeated every year, which is the assumption most tools make and the one I think is least defensible - a plan is broken by prices running away for a stretch, not by an average. Each path now draws its own inflation, tuned to US consumer price data for 1948 to 2025, clustering the way the record does and leaning high in years when returns are poor. The new **Synthetic - AAM** model reads the growth rate you type as a plain yearly average, so the median it reports is the number you entered rather than one about a point lower; **Synthetic - GBM** is the model that was always there, with its market draws unchanged. Both draw the same shocks from the same seed, so switching compares the models rather than two different runs. A **Fixed Inflation** button pins inflation back to your Assumptions rate and reproduces the older model exactly.
@@ -1032,6 +1037,71 @@ On the other hand: point estimates decades out have a well-documented history of
 In a Reddit discussion someone noted that for the early retiree the "4.7% withdrawal rate and the proposed '4.9%' withdrawal rate for a 50-year retirement" were *indistinguishable*. But not only was the "4.7% withdrawal number taken out of context", but over 50 years there is a consequential difference. A 50-year amortization at the higher rate would result in 10% more total payments. That larger payout means a 10% higher starting balance is needed.
 
 The take away: the real point isn't "don't model at all," it's "don't mistake a model's precision for accuracy."
+
+### Is AI Safe for Planning Retirement?
+
+I get asked this a lot. An AI chat is a good way to learn the vocabulary, find questions you had not thought of, and test your thinking. It should not be the only source behind a decision you cannot undo.
+
+A note on these tools: they were built with AI help, but the calculators do not ask an AI for answers. The same inputs give the same projection.
+
+#### Is it safe to tell an AI my personal details?
+
+**Assume that whatever you type or upload is kept.** It goes to the company that runs the AI. Depending on the product and your settings, it may be stored, read by people there, or used to train later models. Check the data settings before you start.
+
+- Leave out your name, address, employer, exact birth date, Social Security number, account numbers and passwords. Never give an AI the login to a bank or brokerage.
+- Round your figures. Birth years, state, filing status and approximate balances are usually enough.
+- Tax returns and account statements carry the things listed above, so do not upload them as they are.
+- A link from these tools can carry your figures. Pasting it into a chat hands them over. See [Privacy Considerations](#privacy-considerations).
+
+#### Is AI really bad at math?
+
+**It depends on how it does the math.** An AI that works out numbers in the text of its reply can slip, and a 30-year plan is a long chain where one early slip carries into every later year. An AI that writes and runs code gets the arithmetic right, but the code can still use a wrong tax rule or leave one out. That second problem is the bigger one and the harder to spot. Ask it to show one year in full, then check that year yourself.
+
+#### Will I get bad advice?
+
+**Sometimes, and it will sound just as sure as the good advice.** Watch for:
+
+- Rules of thumb offered as if they were about you.
+- Things left out, such as Medicare's income surcharge (IRMAA) looking back two years, or the higher taxes a surviving spouse pays filing single.
+- Facts, figures or sources that do not exist.
+- Agreement with whatever you seemed to want to hear.
+
+An AI is not your fiduciary and is not on the hook if it is wrong. Before anything hard to reverse, such as a Roth conversion (it cannot be undone) or claiming Social Security, check the official source or talk to a fee-only fiduciary advisor.
+
+#### How do I know the approach is best for me?
+
+**One answer cannot show that.** "Best" depends on your goal (spend more, leave more, pay less tax, stay flexible) and on guesses about growth, inflation, lifespan and future tax rates.
+
+- State your goal. Different goals pick different strategies.
+- Ask it to list every assumption it made, including the ones you never gave it.
+- Ask for at least two other approaches, and what would make each one win.
+- Change one assumption at a time (lower returns, an early death, higher taxes) and see whether the advice holds.
+- Test it in a calculator. The [Retirement Optimizer](https://tools.netcitizen.us/retirement_optimizer.html) compares many withdrawal strategies and ranks them by the goal you pick. It is still limited to your assumptions and the strategies it knows.
+
+#### Is AI up to date on taxes and research?
+
+**Generally, no.** A model learns from text up to a cutoff date, and tax law keeps moving. For example, the One Big Beautiful Bill Act of July 2025 made the 2017 tax cut rates permanent. An AI that has not learned of it may tell you rates go back up in 2026. Web search helps, but old pages often outnumber new ones. Ask which tax year each figure is for, and check it at IRS.gov, SSA.gov, Medicare.gov or your state's tax agency. Calculators go out of date too, this one included.
+
+#### Does the way I ask change the answer?
+
+**Yes, a lot.** "Why are Roth conversions a good idea?" and "Why are Roth conversions a mistake?" can each get an agreeable answer.
+
+- Ask neutrally: "Compare converting and not converting."
+- Give the facts up front, and ask what else it needs to know.
+- Ask it to argue against its own answer.
+- Ask again in a new chat, because earlier messages steer later ones. Where two answers differ is what you should check.
+
+A starting point you can adapt:
+
+```
+I am planning retirement. Birth years: ____ and ____. State: ____. Filing status: ____.
+Approximate balances - pre-tax: ____, Roth: ____, taxable: ____, cash: ____.
+Yearly income (pension, Social Security, other): ____. Yearly spending after tax: ____.
+My main goal is: ____.
+Before answering, ask me for anything important that is missing.
+Compare at least three approaches, list every assumption you made,
+say which tax year your figures are for, and say what would change your recommendation.
+```
 
 ### How does Cash Reserve work with dividends?
 

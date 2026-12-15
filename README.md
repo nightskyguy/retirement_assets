@@ -1040,9 +1040,8 @@ The take away: the real point isn't "don't model at all," it's "don't mistake a 
 
 ### Is AI Safe for Planning Retirement?
 
-I get asked this a lot. An AI chat is a good way to learn the vocabulary, find questions you had not thought of, and test your thinking. It should not be the only source behind a decision you cannot undo.
-
-A note on these tools: they were built with AI help, but the calculators do not ask an AI for answers. The same inputs give the same projection.
+I get asked this a lot. An AI chat is a good way to learn the vocabulary, find questions you had not thought to ask, and test your thinking. However I highly advise against using AI as your sole source of information - and especially against taking any action that is not undoable.
+AI answers come from what the AI has learned, and not everything the AI has learned is accurate. Moreover, while the tools you find here were written with AI assistance, AI is not used in producing the answers. The calculations are "deterministic" and to the extent that the algorithms, taxes, and assumptions are correct, the results are reliable.
 
 #### Is it safe to tell an AI my personal details?
 
@@ -1055,18 +1054,27 @@ A note on these tools: they were built with AI help, but the calculators do not 
 
 #### Is AI really bad at math?
 
-**It depends on how it does the math.** An AI that works out numbers in the text of its reply can slip, and a 30-year plan is a long chain where one early slip carries into every later year. An AI that writes and runs code gets the arithmetic right, but the code can still use a wrong tax rule or leave one out. That second problem is the bigger one and the harder to spot. Ask it to show one year in full, then check that year yourself.
+**It depends on how it does the math.** An AI that works out numbers in the text of its reply can slip, and a 30-year plan is a long chain where one early slip carries into every later year. An AI that writes and runs code gets the arithmetic right, but the code can still use a wrong tax rule, gloss over an important financial consideration, even create an incorrect calculation. All of these can be very hard to spot unless you check them yourself. Also, unless you tell the AI to consider EVERYTHING (IRMAA, NIIT, Account Types, withdrawal rates, tax location, planned spending) AI may do a good first level estimate, but do a poor job at a more nuanced and refined plan. For example I submitted the algorithms used in the [Retirement Optimizer](https://tools.netcitizen.us/retirement_optimizer.html) to some extensive AI analysis and it came up with two WRONG conclusions.
+
+One wrong conclusion was that a withdrawal strategy was "never better" than the other strategies and suggested I remove it - however I knew mathematically that could not be true and that lead me to find there was an error in the accounting which made that strategy a failure.
+
+In another example, AI proposed that the ideal withdrawal + tax payment order was to do Roth conversions in the beginning of the year, with RMD withdrawals, voluntary withdrawals (for spending) and tax withholding at the end of the year. Mathematically that is correct in an up market, however it violates IRS rules. The RMD MUST be taken BEFORE Roth conversions can be done in that account.
 
 #### Will I get bad advice?
 
 **Sometimes, and it will sound just as sure as the good advice.** Watch for:
 
-- Rules of thumb offered as if they were about you.
+- Rules of thumb offered as if they were about you. And please note that "rules of thumb" are often as wrong as they are right because they are situation dependent.  For example one "Rule of thumb" is that only large IRA balances may result in havoc due to RMDs - but that's not true. Large fixed INCOMES can push you over an IRMAA cliff with very modest RMDs.
 - Things left out, such as Medicare's income surcharge (IRMAA) looking back two years, or the higher taxes a surviving spouse pays filing single.
 - Facts, figures or sources that do not exist.
-- Agreement with whatever you seemed to want to hear.
+- Agreement with whatever you seemed to want to hear. AI is a sycophant that flatters you.
+- Failure to use the current, authoritative sources for tax information.  When I started building software in 2025 it told me the tax law was going to change in 2026 - but the 2025 law had already been made permanent almost 5 months before I started.  See below for more about this.
 
 An AI is not your fiduciary and is not on the hook if it is wrong. Before anything hard to reverse, such as a Roth conversion (it cannot be undone) or claiming Social Security, check the official source or talk to a fee-only fiduciary advisor.
+
+Telling the AI to behave like an accountant, CPA, or CFA may provide some help, but it is not a magic bullet way to make AI draw the financially best conclusions. And by the way - what is FINANCIALLY best may not be what you consider personally best. For example, Roth conversions usually do NOT save the large sums of money some claim - even when RMDs, and the "Widow's Penalty" are considered.  However you may see a Roth conversion as a form of insurance against drastic tax changes - and that may mean it is a good decision for you even if it results in 10% less spendable end-of-life wealth.
+
+Finally, finances have a larger scope than people realize: health care costs, long term care, sustainable spending, asset location and allocation play large roles in defining the parameters of a "successful" plan.
 
 #### How do I know the approach is best for me?
 
@@ -1080,15 +1088,15 @@ An AI is not your fiduciary and is not on the hook if it is wrong. Before anythi
 
 #### Is AI up to date on taxes and research?
 
-**Generally, no.** A model learns from text up to a cutoff date, and tax law keeps moving. For example, the One Big Beautiful Bill Act of July 2025 made the 2017 tax cut rates permanent. An AI that has not learned of it may tell you rates go back up in 2026. Web search helps, but old pages often outnumber new ones. Ask which tax year each figure is for, and check it at IRS.gov, SSA.gov, Medicare.gov or your state's tax agency. Calculators go out of date too, this one included.
+**Generally, no.** A model learns from text up to a cutoff date, and tax law and the financial environment keeps moving. For example, the One Big Beautiful Bill Act of July 2025 made the 2017 tax cut rates permanent. An AI that has not learned of it may tell you rates go back up in 2026. Web search helps, but old pages often outnumber new ones. Ask which tax year each figure is for, and make it check against authoritative sites: IRS.gov, SSA.gov, Medicare.gov or your state's tax agency. Calculators go out of date too.
 
 #### Does the way I ask change the answer?
 
-**Yes, a lot.** "Why are Roth conversions a good idea?" and "Why are Roth conversions a mistake?" can each get an agreeable answer.
+**Yes, a lot.** "Why are Roth conversions a good idea?", "Should I do Roth conversions?" and "Why are Roth conversions a mistake?" can each get an agreeable answer.
 
 - Ask neutrally: "Compare converting and not converting."
 - Give the facts up front, and ask what else it needs to know.
-- Ask it to argue against its own answer.
+- Ask it to argue against its own answer. Or have a different AI engine dispute the findings from another.
 - Ask again in a new chat, because earlier messages steer later ones. Where two answers differ is what you should check.
 
 A starting point you can adapt:

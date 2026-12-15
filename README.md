@@ -825,7 +825,7 @@ B. Partial withdrawal, on demand. Whatever portion of the distribution you don't
 
 C. Sixty days of float. Until the deadline, nothing is locked in, you can gather funds, watch the market, or just change your mind about how much to keep versus replace.
 
-D. If you will be RMD age next year, the December withdrawal reduces the IRA balance and thus the RMD you pay in the next year.
+D. It does not change next year's RMD. Money you replace after December 31 is treated as if it never left the IRA, because the IRS adds an outstanding rollover back to the December 31 balance. Only the part you decide to keep (see B) lowers that balance.
 
 E. Since you must liquidate assets to withhold, when you replenish you can invest in different assets. That is, you can rebalance your portfolio. In an IRA there are no consequences to rebalancing at any time, so this is a very minor extra.  We don't recommend trying to "time the market" but this *other maneuver* can take you out of the market for up to 60 days.  
 
@@ -879,7 +879,7 @@ Scenario 3 is the same as scenario 2 with one less step: there is no "conversion
 
 Since the multi-step - lower friction - procedure may produce multiple 1099-Rs and multiple 5498s instead of one of each, whoever prepares the tax return needs to make sure they are aggregated correctly on Form 8606 rather than one being overlooked.
 
-Each scenario (1-3) produces an identical tax result: $30k converted, $30k taxable, no penalty (provided any withheld amount is timely replaced, or you're over 59½). The real-world differences are cash flow - how much outside money you need on hand to make the replacement deposit - and the 60-day deadline for scenarios 2 and 3.
+Each scenario (1-3) produces an identical tax result: $30k converted, $30k taxable, no penalty (provided any withheld amount is timely replaced, or you're over 59½). The real-world differences are cash flow - how much outside money you need on hand to make the replacement deposit - and the 60-day deadline for scenarios 2 and 3. **Custodian rules differ, so confirm before you start.** Ask whether yours will withhold federal tax on a conversion, accept a deposit into the Roth within 60 days to make up the withheld amount (coded as a rollover or conversion, not a regular contribution), and report it as you expect on Forms 1099-R and 5498. Where a custodian will not, that scenario is not available.
 
 **Sources:**
 - [Fidelity IRA one-time withdrawal form](https://www.fidelity.com/bin-public/060_www_fidelity_com/documents/customer-service/withdrawals-ira-one-time.pdf)
@@ -1060,7 +1060,7 @@ AI answers come from what the AI has learned, and not everything the AI has lear
 
 One wrong conclusion was that a withdrawal strategy was "never better" than the other strategies and the AI suggested I remove it - however, I knew mathematically that could not be true, and that led me to find there was an error in the accounting which made that strategy a failure.
 
-In another example, AI proposed that the ideal withdrawal + tax payment order was to do Roth conversions in the beginning of the year, with RMD withdrawals, voluntary withdrawals (for spending) and tax withholding at the end of the year. Mathematically that is correct in an up market; however, it violates IRS rules. The RMD MUST be taken BEFORE Roth conversions can be done in that account.
+In another example, AI proposed that the ideal withdrawal + tax payment order was to do Roth conversions in the beginning of the year, with RMD withdrawals, voluntary withdrawals (for spending) and tax withholding at the end of the year. Mathematically that is correct in an up market; however, it violates IRS rules for anyone who owes an RMD that year. The first dollars withdrawn from a person's IRAs each year count as that year's RMD, and an RMD cannot be converted, so that person's full RMD MUST be taken BEFORE any Roth conversion from their IRAs. The rule follows the account owner, not the household: if one spouse is RMD age and the other is not, the younger spouse's IRA can be converted at any time.
 
 #### Will I get bad advice?
 
@@ -1330,7 +1330,7 @@ Your own (current) plan is called out separately from the ranking of all other p
 
 It runs your plan against the worst *actual* retirement start years in the historical record, one simulation (complete path) each, and it is entirely deterministic. Before it runs anything, it ranks every start year by its REAL return over each of five lengths (5, 10, 15, 20 and 30 years) and takes the worst from each. How many it takes per length is the Stress sequences box, 20 by default. Since those different lengths often flag the same year, the repeats are discarded, so the union is far smaller than the sum: 20 per length gives about 40 distinct start years rather than 100.
 
-This is DIFFERENT from the worst market downturns, by the way. How? Well, for example the 2008 Global Financial Crisis where the market lost 37% is not among the years it picks. 2007 is! 2007 begins the second worst 5-year stretch in the market which over those 5 years saw a net -12.3% Real Compound Annual Growth (loss) rate - of course the 2008 crash is part of the reason. There are a lot of ties for 5-year stretches that had -8.4% real CAGR - the late 1950s through the early 1970s.
+This is DIFFERENT from the worst market downturns, by the way. How? Well, for example the 2008 Global Financial Crisis where the market lost 37% is not among the years it picks. 2007 is! 2007 begins the 14th-worst 5-year stretch in the market (a net -2.5% Real Compound Annual Growth loss rate), just inside the worst 20 - of course the 2008 crash is part of the reason. 2008 itself ranks 22nd and misses the cut. The worst 5-year stretches begin in 1928 (-12.3% real per year), 1929 (-11.5%), 1937 (-10.3%), 1930 (-10.2%) and 1970 (-8.4%).
 
 Stress Test runs your portfolio and withdrawal strategy starting in each of those worst years in history - including inflation - and notes how many end in ruin. And it shows you the score, for example "7 of 40 Fail".
 
